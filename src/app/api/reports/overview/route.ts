@@ -24,6 +24,9 @@ export async function GET(req: NextRequest) {
     ...(serviceFilter ? { project: { serviceType: serviceFilter } } : {}),
   }
   const videoOnlyFilter = serviceFilter === 'WEBSITE' ? { projectId: '__none__' } : {}
+  const paymentWhere = serviceFilter
+    ? { invoice: { project: { serviceType: serviceFilter }, status: { not: 'VOID' as const } } }
+    : { OR: [{ invoiceId: null }, { invoice: { status: { not: 'VOID' as const } } }] }
   const now = new Date()
 
   const [clients, projectsByStatus, overdueProjects, videoCounts, invoicedAgg, collectedAgg, websiteCount, videoCount, teamWorkload, upcoming, overdueShoots, overdueDeliverables] = await Promise.all([
@@ -32,7 +35,7 @@ export async function GET(req: NextRequest) {
     db.project.count({ where: { ...where, status: { in: ['DISCOVERY', 'IN_PROGRESS', 'REVIEW'] }, targetDate: { lt: now } } }),
     db.videoDeliverable.groupBy({ by: ['status'], _count: { _all: true }, where: videoOnlyFilter }),
     db.invoice.aggregate({ where: invoiceWhere, _sum: { amount: true } }),
-    db.invoice.aggregate({ where: { ...invoiceWhere, status: 'PAID' }, _sum: { amount: true } }),
+    db.payment.aggregate({ where: paymentWhere, _sum: { amount: true } }),
     db.project.count({ where: { ...where, serviceType: 'WEBSITE' } }),
     db.project.count({ where: { ...where, serviceType: 'VIDEO_PRODUCTION' } }),
     db.employee.groupBy({ by: ['role'], _count: { _all: true }, where: { isActive: true } }),

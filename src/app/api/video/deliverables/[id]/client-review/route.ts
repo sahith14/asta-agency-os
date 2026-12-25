@@ -59,15 +59,16 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const clientLabel = data.clientContact?.trim() || deliverable.project.client.name
 
   if (data.decision === 'APPROVED') {
-    if (deliverable.status === 'CLIENT_REVIEW') {
-      const result = await runTransition({
-        deliverableId: id,
-        to: 'CLIENT_APPROVED' as DeliverableStatus,
-        user: { userId: user.userId, name: user.name, roles: user.roles },
-        reason: `Client approval recorded by ${user.name}${data.clientContact ? ` (client contact: ${data.clientContact})` : ''}`,
-      })
-      if (!result.ok) return jsonError(result.error, result.status)
+    if (deliverable.status !== 'CLIENT_REVIEW') {
+      return jsonError(`Client approval can only be recorded while in CLIENT_REVIEW (current status: ${deliverable.status})`, 422)
     }
+    const result = await runTransition({
+      deliverableId: id,
+      to: 'CLIENT_APPROVED' as DeliverableStatus,
+      user: { userId: user.userId, name: user.name, roles: user.roles },
+      reason: `Client approval recorded by ${user.name}${data.clientContact ? ` (client contact: ${data.clientContact})` : ''}`,
+    })
+    if (!result.ok) return jsonError(result.error, result.status)
 
     const now = new Date()
     if (version) {
@@ -118,15 +119,16 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   }
 
   if (data.decision === 'REVISION_REQUESTED') {
-    if (deliverable.status === 'CLIENT_REVIEW') {
-      const result = await runTransition({
-        deliverableId: id,
-        to: 'CLIENT_REVISION' as DeliverableStatus,
-        user: { userId: user.userId, name: user.name, roles: user.roles },
-        reason: data.comment?.trim() || `Client changes recorded by ${user.name}`,
-      })
-      if (!result.ok) return jsonError(result.error, result.status)
+    if (deliverable.status !== 'CLIENT_REVIEW') {
+      return jsonError(`Client revision requests can only be recorded while in CLIENT_REVIEW (current status: ${deliverable.status})`, 422)
     }
+    const result = await runTransition({
+      deliverableId: id,
+      to: 'CLIENT_REVISION' as DeliverableStatus,
+      user: { userId: user.userId, name: user.name, roles: user.roles },
+      reason: data.comment?.trim() || `Client changes recorded by ${user.name}`,
+    })
+    if (!result.ok) return jsonError(result.error, result.status)
 
     if (version) {
       await db.$transaction([
