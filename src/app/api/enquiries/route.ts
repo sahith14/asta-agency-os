@@ -2,9 +2,69 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { createHash } from 'crypto'
 import { db } from '@/lib/db'
-import { audit, json, jsonError, makeReference, notify } from '@/lib/auth'
+import { audit, json, jsonError, makeReference, notify, requireStaff } from '@/lib/auth'
+import { getPagination } from '@/lib/rbac'
 import { rateLimitAll, rateLimit } from '@/lib/rate-limit'
 import { site } from '@/lib/site-content'
+
+const ENQUIRY_MANAGERS = [
+  'OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER',
+  'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER',
+] as const
+
+const ENQUIRY_STATUSES = ['NEW', 'IN_PROGRESS', 'FOLLOW_UP', 'QUALIFIED', 'CONVERTED', 'CLOSED'] as const
+
+/**
+ * GET /api/enquiries — authenticated staff read of website enquiries.
+ * Supports ?status=<STATUS>&q=<search>&page=<n>&pageSize=<n>.
+ */
+export async function GET(req: NextRequest) {
+  const { user, error } = await requireStaff(req)
+  if (error) return error
+  if (!user.roles.some(r => (ENQUIRY_MANAGERS as readonly string[]).includes(r))) {
+    return jsonError('You do not have permission to view website enquiries', 403)
+  }
+
+  const url = new URL(req.url)
+  const { skip, take, page, pageSize } = getPagination(url)
+  const status = url.searchParams.get('status')
+  if (status && !(ENQUIRY_STATUSES as readonly string[]).includes(status)) {
+    return jsonError(`Invalid enquiry status: ${status}`, 400)
+  }
+  const q = url.searchParams.get('q')?.trim()
+
+  const where = {
+    ...(status ? { status } : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q } },
+            { email: { contains: q } },
+            { phone: { contains: q } },
+            { companyName: { contains: q } },
+            { reference: { contains: q } },
+            { service: { contains: q } },
+          ],
+        }
+      : {}),
+  }
+
+  const [total, enquiries, grouped] = await Promise.all([
+    db.siteEnquiry.count({ where }),
+    db.siteEnquiry.findMany({
+      where,
+      skip,
+      take,
+      orderBy: { createdAt: 'desc' },
+    }),
+    db.siteEnquiry.groupBy({ by: ['status'], _count: { _all: true } }),
+  ])
+
+  const countsByStatus: Record<string, number> = {}
+  for (const g of grouped) countsByStatus[g.status] = g._count._all
+
+  return json({ total, page, pageSize, enquiries, countsByStatus })
+}
 
 /**
  * PUBLIC endpoint — website enquiry submission. No authentication.
@@ -101,11 +161,20 @@ export async function POST(req: NextRequest) {
   // Record in audit log (visitor actions are attributed to SYSTEM, never to a staff actor)
   await audit(null, 'PUBLIC_ENQUIRY_RECEIVED', 'SiteEnquiry', enquiry.id, `New website enquiry ${reference} — ${data.service}`)
 
-  // Alert active owners so someone follows up via the existing workflow tools
-  const owners = await db.employee.findMany({ where: { role: 'OWNER', isActive: true }, select: { id: true } })
+  // Alert active owners & agency admins (including multi-role extra assignments)
+  const recipients = await db.employee.findMany({
+    where: {
+      isActive: true,
+      OR: [
+        { role: { in: ['OWNER', 'AGENCY_ADMIN'] } },
+        { extraRoles: { some: { role: { in: ['OWNER', 'AGENCY_ADMIN'] } } } },
+      ],
+    },
+    select: { id: true },
+  })
   await Promise.all(
-    owners.map(o =>
-      notify('EMPLOYEE', o.id, 'ENQUIRY', 'New website enquiry', `${data.name} — ${data.service}`, undefined)
+    recipients.map(o =>
+      notify('EMPLOYEE', o.id, 'ENQUIRY', 'New website enquiry', `${data.name} — ${data.service}`, '/app/enquiries')
     )
   )
 

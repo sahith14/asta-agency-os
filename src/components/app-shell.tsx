@@ -15,7 +15,7 @@ import { CurrencyToggle } from '@/components/currency-toggle'
 import {
   LayoutDashboard, Users, UserCircle, Briefcase, Clapperboard, Package, Film, CalendarDays,
   ListChecks, Wallet, BarChart3, Bell, Settings, Search, Menu, LogOut, ScrollText,
-  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare,
+  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox,
 } from 'lucide-react'
 
 export interface Me {
@@ -45,6 +45,7 @@ const NAV: Array<{ section: string; items: Array<{ href: string; label: string; 
     section: 'General',
     items: [
       { href: '/app', label: 'Overview', icon: LayoutDashboard, roles: [ALL] },
+      { href: '/app/enquiries', label: 'Enquiries', icon: Inbox, roles: ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER'] },
       { href: '/app/clients', label: 'Clients', icon: Users, roles: [...MANAGERS, 'FINANCE_MANAGER', 'SUPPORT_FINANCE', 'ACCOUNTANT', 'CONTENT_MANAGER', 'CREATIVE_DIRECTOR'] },
       { href: '/app/contacts', label: 'Contacts', icon: UserCircle, roles: ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'PRODUCTION_COORDINATOR', 'CONTENT_MANAGER', 'FINANCE_MANAGER', 'SUPPORT_FINANCE'] },
       { href: '/app/team', label: 'Team', icon: Briefcase, roles: [...LEADERSHIP, 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER'] },
@@ -104,7 +105,9 @@ function NavLinks({ sections, pathname, onNavigate }: {
           <p className="px-2 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{section}</p>
           <div className="flex flex-col gap-0.5">
             {items.map(item => {
-              const active = item.href === '/app' ? pathname === '/app' : pathname.startsWith(item.href)
+              const active = item.href === '/app' || item.href === '/app/video'
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(item.href + '/')
               return (
                 <Link
                   key={item.href}
@@ -249,14 +252,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <CurrencyToggle className="hidden sm:flex" />
 
-          <Link href="/app/notifications" className="relative" aria-label={`Notifications (${unread} unread)`}>
-            <Button variant="ghost" size="icon">
+          <Button asChild variant="ghost" size="icon" className="relative">
+            <Link href="/app/notifications" aria-label={`Notifications (${unread} unread)`}>
               <Bell className="h-5 w-5" />
-            </Button>
-            {unread > 0 && (
-              <Badge className="absolute -top-1 -right-1 h-5 min-w-5 px-1 text-[10px] flex items-center justify-center rounded-full">{unread}</Badge>
-            )}
-          </Link>
+              {unread > 0 && (
+                <Badge className="absolute -top-1 -right-1 h-5 min-w-5 px-1 text-[10px] flex items-center justify-center rounded-full">{unread}</Badge>
+              )}
+            </Link>
+          </Button>
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
