@@ -6,7 +6,7 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'crypto'
 export const SESSION_COOKIE = 'agencyos_session'
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7 // 7 days
 
-export type UserType = 'EMPLOYEE'
+export type UserType = 'EMPLOYEE' | 'CLIENT_USER'
 
 export interface AuthUser {
   userType: UserType
@@ -18,7 +18,7 @@ export interface AuthUser {
   role: string
   /** ALL roles held (primary first, then extra role assignments). */
   roles: string[]
-  clientId: null // legacy field kept for API-shape compatibility; always null for staff
+  clientId: string | null
   mustChangePassword: boolean
   isActive: boolean
 }
@@ -90,9 +90,15 @@ export async function getAuthUserByToken(token: string): Promise<AuthUser | null
   const session = await db.session.findUnique({ where: { token: hashToken(token) } })
   if (!session || session.expiresAt < new Date()) return null
 
-  // Internal-only application: the only account type is the employee.
-  // Legacy CLIENT_USER sessions can no longer resolve after the portal was
-  // removed — treat them as signed out.
+  if (session.userType === 'CLIENT_USER') {
+    const cu = await db.clientUser.findUnique({ where: { id: session.userId } })
+    if (!cu || !cu.isActive) return null
+    return {
+      userType: 'CLIENT_USER', id: cu.id, userId: cu.id, email: cu.email, name: cu.name,
+      role: 'CLIENT', roles: ['CLIENT'],
+      clientId: cu.clientId, mustChangePassword: cu.mustChangePassword, isActive: cu.isActive,
+    }
+  }
   if (session.userType !== 'EMPLOYEE') return null
   const emp = await db.employee.findUnique({ where: { id: session.userId }, include: { extraRoles: true } })
   if (!emp || !emp.isActive) return null

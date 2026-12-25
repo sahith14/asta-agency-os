@@ -18,7 +18,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Users, Plus, Search, Loader2, Pencil, Trash2 } from 'lucide-react'
+import { Users, Plus, Search, Loader2, Pencil, Trash2, Copy, MessageCircle } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 
 const CATEGORIES = ['Restaurant', 'Cafe / Coffee Shop', 'Food and Beverage', 'Real Estate / Property', 'Retail', 'Hospitality', 'Corporate', 'Events', 'Personal Brand', 'Automotive', 'Healthcare / Professional Services', 'Other']
@@ -47,6 +47,7 @@ export default function ClientsPage() {
   const [editForm, setEditForm] = useState({ ...EMPTY_EDIT })
   const [saving, setSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<ClientRow | null>(null)
+  const [loginReveal, setLoginReveal] = useState<{ name: string; email: string; temporaryPassword: string; portalUrl: string; waLink: string | null } | null>(null)
 
   const load = useCallback(() => {
     api<{ clients: ClientRow[] }>('/api/clients?pageSize=100').then(d => setClients(d.clients)).catch(e => setError(e.message))
@@ -58,7 +59,7 @@ export default function ClientsPage() {
     const fd = new FormData(e.currentTarget)
     setFormError(null); setBusy(true)
     try {
-      await api('/api/clients', { method: 'POST', body: {
+      const res = await api<{ client: ClientRow; clientLogin?: { email: string; temporaryPassword: string; portalUrl: string; waLink: string | null } }>('/api/clients', { method: 'POST', body: {
         name: String(fd.get('name')), businessCategory: String(fd.get('category')),
         contactName: String(fd.get('contactName')) || undefined,
         contactEmail: String(fd.get('contactEmail')) || undefined,
@@ -68,6 +69,15 @@ export default function ClientsPage() {
       } })
       setOpen(false)
       load()
+      if (res.clientLogin) {
+        setLoginReveal({
+          name: res.client.name,
+          email: res.clientLogin.email,
+          temporaryPassword: res.clientLogin.temporaryPassword,
+          portalUrl: res.clientLogin.portalUrl,
+          waLink: res.clientLogin.waLink,
+        })
+      }
     } catch (err) { setFormError(err instanceof Error ? err.message : 'Failed') } finally { setBusy(false) }
   }
 
@@ -271,6 +281,45 @@ export default function ClientsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {/* Auto-generated Client Login Details (shown ONCE after creation) */}
+      <Dialog open={!!loginReveal} onOpenChange={o => { if (!o) setLoginReveal(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Client Login Created — {loginReveal?.name}</DialogTitle>
+          </DialogHeader>
+          {loginReveal && (
+            <div className="space-y-3 text-sm">
+              <p className="text-muted-foreground text-xs">
+                Copy or send these credentials on WhatsApp now — the temporary password is shown only once.
+              </p>
+              <div className="rounded-md border bg-muted/40 p-3 space-y-1.5 font-mono text-xs">
+                <p><span className="text-muted-foreground">Portal:</span> {loginReveal.portalUrl}</p>
+                <p><span className="text-muted-foreground">Email:</span> {loginReveal.email}</p>
+                <p><span className="text-muted-foreground">Temp Password:</span> <strong>{loginReveal.temporaryPassword}</strong></p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button" variant="outline" size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`Portal: ${loginReveal.portalUrl}\nEmail: ${loginReveal.email}\nPassword: ${loginReveal.temporaryPassword}`)
+                    toast({ title: 'Login details copied' })
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5 mr-1" /> Copy Details
+                </Button>
+                {loginReveal.waLink && (
+                  <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                    <a href={loginReveal.waLink} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="h-3.5 w-3.5 mr-1" /> Send on WhatsApp
+                    </a>
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+          <DialogFooter><Button onClick={() => setLoginReveal(null)}>Done</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

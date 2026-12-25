@@ -45,36 +45,65 @@ export async function POST(req: NextRequest) {
   const employee = await db.employee.findUnique({ where: { email }, include: { extraRoles: { select: { role: true } } } })
 
   // Always run scrypt verify to minimize timing side-channels
-  const hashToCheck = employee?.passwordHash ?? DUMMY_PASSWORD_HASH
-  const pwMatch = verifyPassword(parsed.data.password, hashToCheck)
-  const valid = Boolean(employee && employee.isActive && pwMatch)
-
-  if (employee && valid) {
-    const roles = [employee.role, ...employee.extraRoles.map(r => r.role as string)].filter((r, i, a) => a.indexOf(r) === i)
-    const token = await createSession('EMPLOYEE', employee.id)
-    await audit({ userType: 'EMPLOYEE', userId: employee.id, name: employee.name }, 'AUTH_LOGIN', 'Employee', employee.id, 'Signed in')
-    const res = NextResponse.json({
-      user: {
-        id: employee.id,
-        userId: employee.id,
-        name: employee.name,
-        email: employee.email,
-        role: employee.role,
-        roles,
-        userType: 'EMPLOYEE',
-        mustChangePassword: employee.mustChangePassword,
-      },
-      // Bearer fallback for embedded contexts where SameSite=Lax cookies are withheld
-      sessionToken: token,
-    })
-    res.cookies.set(SESSION_COOKIE, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: isSecureRequest(req),
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    })
-    return res
+  if (employee) {
+    const pwMatch = verifyPassword(parsed.data.password, employee.passwordHash)
+    if (employee.isActive && pwMatch) {
+      const roles = [employee.role, ...employee.extraRoles.map(r => r.role as string)].filter((r, i, a) => a.indexOf(r) === i)
+      const token = await createSession('EMPLOYEE', employee.id)
+      await audit({ userType: 'EMPLOYEE', userId: employee.id, name: employee.name }, 'AUTH_LOGIN', 'Employee', employee.id, 'Signed in')
+      const res = NextResponse.json({
+        user: {
+          id: employee.id,
+          userId: employee.id,
+          name: employee.name,
+          email: employee.email,
+          role: employee.role,
+          roles,
+          userType: 'EMPLOYEE',
+          mustChangePassword: employee.mustChangePassword,
+        },
+        sessionToken: token,
+      })
+      res.cookies.set(SESSION_COOKIE, token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isSecureRequest(req),
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7,
+      })
+      return res
+    }
+  } else {
+    // Check auto-generated Client Portal accounts
+    const clientUser = await db.clientUser.findUnique({ where: { email } })
+    const hashToCheck = clientUser?.passwordHash ?? DUMMY_PASSWORD_HASH
+    const pwMatch = verifyPassword(parsed.data.password, hashToCheck)
+    if (clientUser && clientUser.isActive && pwMatch) {
+      const token = await createSession('CLIENT_USER', clientUser.id)
+      await audit({ userType: 'CLIENT_USER', userId: clientUser.id, name: clientUser.name }, 'CLIENT_AUTH_LOGIN', 'ClientUser', clientUser.id, 'Client signed in to portal')
+      const res = NextResponse.json({
+        user: {
+          id: clientUser.id,
+          userId: clientUser.id,
+          name: clientUser.name,
+          email: clientUser.email,
+          role: 'CLIENT',
+          roles: ['CLIENT'],
+          userType: 'CLIENT_USER',
+          clientId: clientUser.clientId,
+          mustChangePassword: clientUser.mustChangePassword,
+        },
+        sessionToken: token,
+      })
+      res.cookies.set(SESSION_COOKIE, token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isSecureRequest(req),
+        path: '/',
+        maxAge: 60 * 60 * 24 * 7,
+      })
+      return res
+    }
   }
 
   await audit(null, 'AUTH_LOGIN_FAILED', 'Account', null, `Failed sign-in attempt for ${email.slice(0, 3)}***`)

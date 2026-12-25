@@ -15,7 +15,7 @@ import { CurrencyToggle } from '@/components/currency-toggle'
 import {
   LayoutDashboard, Users, UserCircle, Briefcase, Clapperboard, Package, Film, CalendarDays,
   ListChecks, Wallet, BarChart3, Bell, Settings, Search, Menu, LogOut, ScrollText,
-  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox, Tag, FileText, Sparkles,
+  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox, Tag, FileText, Sparkles, MessageCircle,
 } from 'lucide-react'
 
 export interface Me {
@@ -83,6 +83,7 @@ const NAV: Array<{ section: string; items: Array<{ href: string; label: string; 
       // Finance module: invoice/payment/expense management for the finance
       // team + leadership; revenue summaries stay founder/super-admin only.
       { href: '/app/finance', label: 'Finance', icon: Wallet, roles: ['OWNER', 'AGENCY_ADMIN', 'FINANCE_MANAGER', 'SUPPORT_FINANCE', 'ACCOUNTANT'] },
+      { href: '/app/whatsapp', label: 'WhatsApp', icon: MessageCircle, roles: ['OWNER', 'AGENCY_ADMIN', 'FINANCE_MANAGER'] },
       { href: '/app/reports', label: 'Reports', icon: BarChart3, roles: [...FINANCE, 'CREATIVE_DIRECTOR', 'CONTENT_MANAGER'] },
       { href: '/app/notifications', label: 'Notifications', icon: Bell, roles: [ALL] },
       { href: '/app/audit', label: 'Audit Log', icon: ScrollText, roles: ['OWNER', 'AGENCY_ADMIN'] },

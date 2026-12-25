@@ -1,8 +1,10 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { requireStaff, audit, json, jsonError } from '@/lib/auth'
+import { requireStaff, audit, hashPassword, generateToken, json, jsonError } from '@/lib/auth'
 import { can, anyGlobalReader, getPagination, parseBody } from '@/lib/rbac'
+import { publicOrigin } from '@/lib/public-origin'
+import { buildWaMeLink, normalizeWhatsAppNumber } from '@/lib/whatsapp'
 
 export async function GET(req: NextRequest) {
   const { user, error } = await requireStaff(req)
@@ -62,6 +64,53 @@ export async function POST(req: NextRequest) {
   if (vErr) return vErr
 
   const client = await db.client.create({ data })
-  await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'CLIENT_CREATED', 'Client', client.id, `Created client ${client.name}`)
-  return json({ client }, 201)
+
+  // Auto-generate Client Portal login details (random temporary password shown ONCE)
+  const slug = client.name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 18) || 'client'
+  const phoneDigits = normalizeWhatsAppNumber(client.contactPhone)
+  const baseEmail = (client.contactEmail?.trim().toLowerCase()) || `${slug}.${client.id.slice(-4)}@client.asta.local`
+  let loginEmail = baseEmail
+  const emailTaken = await db.clientUser.findUnique({ where: { email: loginEmail } })
+  if (emailTaken) loginEmail = `${slug}.${client.id.slice(-5)}@client.asta.local`
+
+  const temporaryPassword = generateToken().slice(0, 12)
+  await db.clientUser.create({
+    data: {
+      clientId: client.id,
+      name: client.contactName?.trim() || client.name,
+      email: loginEmail,
+      phone: client.contactPhone ?? null,
+      passwordHash: hashPassword(temporaryPassword),
+      mustChangePassword: true,
+      isActive: true,
+    },
+  })
+
+  const portalUrl = `${publicOrigin(req)}/login`
+  const welcomeMsg =
+    `Hi ${client.contactName?.trim() || client.name},\n\n` +
+    `Welcome to *ASTA Agency*! Your client portal login is ready:\n\n` +
+    `Link: ${portalUrl}\n` +
+    `Email: ${loginEmail}\n` +
+    `Temporary Password: ${temporaryPassword}\n\n` +
+    `You can track your reels, videos, and payments anytime. Please keep these details safe!`
+  const waLink = phoneDigits ? buildWaMeLink(phoneDigits, welcomeMsg) : null
+
+  await audit(
+    { userType: 'EMPLOYEE', userId: user.userId, name: user.name },
+    'CLIENT_CREATED',
+    'Client',
+    client.id,
+    `Created client ${client.name} with auto-generated portal login (${loginEmail})`,
+  )
+  return json({
+    client,
+    clientLogin: {
+      email: loginEmail,
+      phone: client.contactPhone ?? null,
+      temporaryPassword,
+      portalUrl,
+      waLink,
+    },
+  }, 201)
 }

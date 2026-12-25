@@ -14,17 +14,6 @@ import { AuthBackdrop } from '@/components/auth/auth-backdrop'
 import { api, setStoredToken } from '@/lib/client'
 import { Clapperboard, Loader2 } from 'lucide-react'
 
-function GoogleMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" aria-hidden="true">
-      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
-      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
-      <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.89 12c0-.8.14-1.57.38-2.29V6.62H1.29A11.94 11.94 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09z" />
-      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
-    </svg>
-  )
-}
-
 export default function LoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
@@ -37,7 +26,6 @@ export default function LoginPage() {
   const [forgotBusy, setForgotBusy] = useState(false)
   const [forgotDone, setForgotDone] = useState(false)
   const [forgotError, setForgotError] = useState<string | null>(null)
-  const [googleReady, setGoogleReady] = useState<boolean | null>(null)
   const [demoGroups, setDemoGroups] = useState<Array<{ group: string; items: Array<{ email: string; name: string; role: string }> }>>([])
   const [selectedDemo, setSelectedDemo] = useState('')
   const signedInRef = useRef(false)
@@ -46,21 +34,8 @@ export default function LoginPage() {
   // unauthenticated visitor; send them back there after a successful sign-in.
   const redirectToRef = useRef<string | null>(null)
 
-  // Google sign-in: OAuth return messages (?google=…)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const g = params.get('google')
-    if (g) {
-      const messages: Record<string, string> = {
-        not_configured: 'Google sign-in is not configured on this deployment yet.',
-        no_account: 'No account exists for that Google email. Ask the agency to create your access first.',
-        unverified: 'Google reports that email address as unverified.',
-        disabled: 'That account exists but has been disabled. Contact the agency.',
-        error: 'Google sign-in failed. Please try again or sign in with your password.',
-      }
-      setError(messages[g] ?? messages.error)
-    }
-    // Session-expired bounce (client.ts redirects here on a 401)
     if (params.get('expired')) {
       setError('Your session ended — please sign in again.')
     }
@@ -71,10 +46,6 @@ export default function LoginPage() {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/auth/google?status=1')
-      .then(r => r.json())
-      .then(d => { if (!cancelled) setGoogleReady(Boolean(d?.configured)) })
-      .catch(() => { if (!cancelled) setGoogleReady(false) })
     fetch('/api/auth/demo-accounts')
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (!cancelled && d?.enabled && Array.isArray(d.groups)) setDemoGroups(d.groups) })
@@ -97,7 +68,7 @@ export default function LoginPage() {
     api<{ user: { userType: string } }>('/api/auth/me')
       .then(d => {
         if (cancelled || signedInRef.current) return
-        const target = redirectToRef.current ?? '/app'
+        const target = d.user?.userType === 'CLIENT_USER' ? '/portal' : (redirectToRef.current ?? '/app')
         router.replace(target)
         // Same guard as sign-in: if the SPA router is in a dead state, force it
         navTimerRef.current = setTimeout(() => {
@@ -126,7 +97,7 @@ export default function LoginPage() {
       // Store Bearer fallback for embedded contexts where Lax cookies are withheld
       if (typeof data.sessionToken === 'string') setStoredToken(data.sessionToken)
       signedInRef.current = true
-      const destination = redirectToRef.current ?? '/app'
+      const destination = data.user?.userType === 'CLIENT_USER' ? '/portal' : (redirectToRef.current ?? '/app')
       router.push(destination)
       router.refresh()
       // Resilience: if this tab holds a client bundle from a dead previous
@@ -162,7 +133,7 @@ export default function LoginPage() {
       if (!res.ok) throw new Error(data.error ?? 'Demo sign-in failed')
       if (typeof data.sessionToken === 'string') setStoredToken(data.sessionToken)
       signedInRef.current = true
-      const destination = redirectToRef.current ?? '/app'
+      const destination = data.user?.userType === 'CLIENT_USER' ? '/portal' : (redirectToRef.current ?? '/app')
       router.push(destination)
       router.refresh()
       if (navTimerRef.current) clearTimeout(navTimerRef.current)
@@ -274,27 +245,8 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* ── Google sign-in — full navigation to the OAuth start route ── */}
-            <div className="mt-4 flex items-center gap-3" aria-hidden="true">
-              <div className="h-px flex-1 bg-border" />
-              <span className="text-[11px] uppercase tracking-wide text-muted-foreground">or</span>
-              <div className="h-px flex-1 bg-border" />
-            </div>
-            {googleReady === false ? (
-              <div className="mt-3 rounded-md border border-dashed border-border px-3 py-2.5 text-center text-xs text-muted-foreground">
-                Google sign-in is not configured yet — add <code className="font-mono">GOOGLE_CLIENT_ID</code> and <code className="font-mono">GOOGLE_CLIENT_SECRET</code> to <code className="font-mono">.env</code> and restart the server.
-              </div>
-            ) : (
-              <Button asChild variant="outline" className="mt-3 min-h-[44px] w-full">
-                {/* New tab only when embedded; direct navigation otherwise so session cookie lands in the same window. */}
-                <a href="/api/auth/google" aria-label="Continue with Google">
-                  <span className="mr-2 inline-flex"><GoogleMark /></span>
-                  Continue with Google
-                </a>
-              </Button>
-            )}
             <p className="mt-4 text-center text-sm text-muted-foreground">
-              Access is granted by the agency — accounts are created by the Founder.
+              Team &amp; client access — accounts are created by the Founder.
             </p>
             <p className="mt-2 text-center text-sm">
               <Link href="/" className="text-muted-foreground hover:text-foreground underline underline-offset-4">← Back to home</Link>

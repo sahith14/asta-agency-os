@@ -1211,3 +1211,45 @@ model GalaxySignal {
 
   @@index([channelId, toId, createdAt])
 }
+
+// ─────────────────────────────────────────────────────────────
+// AUTO-GENERATED CLIENT PORTAL LOGINS
+// ─────────────────────────────────────────────────────────────
+
+model ClientUser {
+  id                 String   @id @default(cuid())
+  clientId           String   @unique
+  name               String
+  email              String   @unique
+  phone              String?
+  passwordHash       String
+  mustChangePassword Boolean  @default(true)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([clientId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// AUTOMATIC WHATSAPP REMINDER & DISPATCH LOG
+// ─────────────────────────────────────────────────────────────
+
+model WhatsAppLog {
+  id                String   @id @default(cuid())
+  clientId          String?
+  invoiceId         String?
+  projectId         String?
+  toPhone           String
+  kind              String   // PAYMENT_REMINDER | CLIENT_LOGIN | MANUAL
+  status            String   // SENT | QUEUED_MANUAL | FAILED
+  messageBody       String
+  waLink            String?
+  providerMessageId String?
+  errorMessage      String?
+  createdAt         DateTime @default(now())
+
+  @@index([invoiceId, createdAt])
+  @@index([clientId, createdAt])
+  @@index([status, createdAt])
+}
