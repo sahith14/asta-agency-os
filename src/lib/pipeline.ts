@@ -47,7 +47,7 @@ export const TRANSITIONS: Record<DeliverableStatus, Array<{
     { to: 'CANCELLED', roles: MANAGERS, requires: { reason: true } },
   ],
   READY_PRODUCTION: [
-    { to: 'SHOOT_SCHEDULED', roles: [...MANAGERS, 'DOP'] },
+    { to: 'SHOOT_SCHEDULED', roles: [...MANAGERS, 'DOP', 'VIDEOGRAPHER', 'PHOTOGRAPHER'] },
     { to: 'CANCELLED', roles: MANAGERS, requires: { reason: true } },
   ],
   SHOOT_SCHEDULED: [
@@ -214,9 +214,13 @@ export async function dispatchStageNotifications(params: {
       await notifyEmployee(d.writerId, actorId, 'CONTENT_APPROVED', `Content approved: ${label}`, undefined, ctx)
       break
     case 'READY_PRODUCTION':
-      // Approved content → production team notified
-      await notifyEmployee(d.dopId ?? d.videographerId, actorId, 'READY_PRODUCTION', `Ready for production: ${label}`, 'The script is approved. Schedule the shoot.', ctx)
-      await notifyRoleGroup(['DOP', 'PRODUCTION_COORDINATOR'], actorId, 'READY_PRODUCTION', `Ready for production: ${label}`, undefined, ctx)
+      // Approved content → camera department (videographer) notified
+      if (d.dopId || d.videographerId) {
+        await notifyEmployee(d.dopId ?? d.videographerId, actorId, 'READY_PRODUCTION', `Ready for shoot: ${label}`, 'The script is done and automatically handed off to the camera department.', ctx)
+      } else {
+        await notifyRoleGroup(['VIDEOGRAPHER', 'DOP', 'PRODUCTION_COORDINATOR'], actorId, 'READY_PRODUCTION', `Ready for shoot: ${label}`, 'The script is done — ready for the camera department.', ctx)
+      }
+      await notifyRoleGroup(['OWNER'], actorId, 'READY_PRODUCTION', `Handed to camera department: ${label}`, undefined, ctx)
       break
     case 'SHOOT_SCHEDULED':
       await notifyEmployee(d.dopId, actorId, 'SHOOT_SCHEDULED', `Shoot scheduled: ${label}`, reason ?? undefined, ctx)
@@ -228,17 +232,17 @@ export async function dispatchStageNotifications(params: {
       break
     case 'FOOTAGE_READY':
       // The critical handoff: footage ready → editing queue + editor notified.
-      // Unassigned → lead editor queue + project manager.
       if (d.editorId) {
         await notifyEmployee(d.editorId, actorId, 'FOOTAGE_READY', `New footage received: ${label}`, 'The footage, script and shoot notes are in your editing workspace.', ctx)
       } else {
-        await notifyRoleGroup(['LEAD_VIDEO_EDITOR', 'POST_SUPERVISOR'], actorId, 'FOOTAGE_UNASSIGNED', `Footage ready, no editor assigned: ${label}`, 'Assign an editor — this is in the lead editor queue.', ctx)
+        await notifyRoleGroup(['VIDEO_EDITOR', 'LEAD_VIDEO_EDITOR', 'POST_SUPERVISOR'], actorId, 'FOOTAGE_UNASSIGNED', `Footage ready: ${label}`, 'Footage is ready for editing.', ctx)
         await notifyEmployee(await projectManagerId(d.projectId), actorId, 'FOOTAGE_UNASSIGNED', `Footage ready, no editor assigned: ${label}`, undefined, ctx)
       }
       break
     case 'EDITING_QUEUE':
-      if (d.editorId) await notifyEmployee(d.editorId, actorId, 'EDITING_QUEUE', `Added to your editing queue: ${label}`, undefined, ctx)
-      else await notifyRoleGroup(['LEAD_VIDEO_EDITOR', 'POST_SUPERVISOR'], actorId, 'EDITING_QUEUE', `Unassigned video in editing queue: ${label}`, undefined, ctx)
+      if (d.editorId) await notifyEmployee(d.editorId, actorId, 'EDITING_QUEUE', `Added to your editing queue: ${label}`, 'Shoot footage is ready — start editing.', ctx)
+      else await notifyRoleGroup(['VIDEO_EDITOR', 'LEAD_VIDEO_EDITOR', 'POST_SUPERVISOR'], actorId, 'EDITING_QUEUE', `Video in editing queue: ${label}`, 'Shoot footage is ready for editing.', ctx)
+      await notifyRoleGroup(['OWNER'], actorId, 'EDITING_QUEUE', `Handed to editor: ${label}`, undefined, ctx)
       break
     case 'EDITING':
       await notifyEmployee(d.editorId, actorId, 'EDITING_ASSIGNED', `Editing in progress: ${label}`, undefined, ctx)
@@ -258,9 +262,10 @@ export async function dispatchStageNotifications(params: {
       await notifyRoleGroup(['SOCIAL_MEDIA_MANAGER'], actorId, 'SOCIAL_PREP', `New video for social copy: ${label}`, undefined, ctx)
       break
     case 'SOCIAL_PREP':
-      // QC approved → social media team receives the video
-      if (d.socialManagerId) await notifyEmployee(d.socialManagerId, actorId, 'SOCIAL_PREP', `New video for social copy: ${label}`, 'Prepare captions, hashtags and posting details.', ctx)
-      await notifyRoleGroup(['SOCIAL_MEDIA_MANAGER'], actorId, 'SOCIAL_PREP', `New video for social copy: ${label}`, undefined, ctx)
+      // Edit complete → social media manager receives the video automatically
+      if (d.socialManagerId) await notifyEmployee(d.socialManagerId, actorId, 'SOCIAL_PREP', `New video for social media: ${label}`, 'Edit is done — prepare captions, hashtags and posting schedule.', ctx)
+      else await notifyRoleGroup(['SOCIAL_MEDIA_MANAGER'], actorId, 'SOCIAL_PREP', `New video for social media: ${label}`, 'Edit is done — ready for social media.', ctx)
+      await notifyRoleGroup(['OWNER'], actorId, 'SOCIAL_PREP', `Handed to social media: ${label}`, undefined, ctx)
       break
     case 'CLIENT_REVIEW':
       // Social copy ready — the PM coordinates the external review with the
@@ -322,6 +327,7 @@ export async function runTransition(params: {
   reason?: string | null
   actorType?: string // 'EMPLOYEE' | 'CLIENT_USER' | 'SYSTEM'
   extraUpdates?: Record<string, unknown>
+  autoRelay?: boolean
 }): Promise<{ ok: true; deliverable: Awaited<ReturnType<typeof db.videoDeliverable.findUnique>> } | { ok: false; error: string; status: number }> {
   const { deliverableId, to, user, reason } = params
   const d = await db.videoDeliverable.findUnique({
@@ -410,6 +416,51 @@ export async function runTransition(params: {
     actorName: user.name,
     reason,
   })
+
+  // ── AUTOMATED STREAMLINED RELAY (Content → Camera → Editor → Social Media) ──
+  // Enabled by default for smooth handoffs in the 5-role workflow:
+  //   1. Content Writer submits (CONTENT_REVIEW) → Camera Department (READY_PRODUCTION)
+  //   2. Videographer finishes shoot (FOOTAGE_READY) → Video Editor (EDITING_QUEUE)
+  //   3. Editor submits cut (INTERNAL_REVIEW) → Social Media Manager (SOCIAL_PREP)
+  if (params.autoRelay !== false && params.actorType !== 'SYSTEM') {
+    const relayUser = { userId: user.userId, name: 'Auto-Handoff', roles: ['OWNER'] }
+    if (to === 'CONTENT_REVIEW') {
+      const r1 = await runTransition({
+        deliverableId, to: 'CONTENT_APPROVED', user: relayUser, actorType: 'SYSTEM', autoRelay: false,
+        reason: 'Auto-handoff: script completed by content writer',
+      })
+      if (r1.ok) {
+        const r2 = await runTransition({
+          deliverableId, to: 'READY_PRODUCTION', user: relayUser, actorType: 'SYSTEM', autoRelay: false,
+          reason: 'Auto-handoff to camera department',
+        })
+        if (r2.ok) return { ok: true, deliverable: r2.deliverable }
+      }
+    } else if (to === 'FOOTAGE_READY') {
+      const r1 = await runTransition({
+        deliverableId, to: 'EDITING_QUEUE', user: relayUser, actorType: 'SYSTEM', autoRelay: false,
+        reason: 'Auto-handoff to video editor after shoot',
+      })
+      if (r1.ok) return { ok: true, deliverable: r1.deliverable }
+    } else if (to === 'INTERNAL_REVIEW') {
+      // Mark latest pending version ready for downstream social/client review
+      await db.videoVersion.updateMany({
+        where: { deliverableId, reviewStatus: 'PENDING_INTERNAL' },
+        data: { reviewStatus: 'PENDING_CLIENT' },
+      })
+      const r1 = await runTransition({
+        deliverableId, to: 'QC_APPROVED', user: relayUser, actorType: 'SYSTEM', autoRelay: false,
+        reason: 'Auto-handoff: edit completed by video editor',
+      })
+      if (r1.ok) {
+        const r2 = await runTransition({
+          deliverableId, to: 'SOCIAL_PREP', user: relayUser, actorType: 'SYSTEM', autoRelay: false,
+          reason: 'Auto-handoff to social media manager',
+        })
+        if (r2.ok) return { ok: true, deliverable: r2.deliverable }
+      }
+    }
+  }
 
   return { ok: true, deliverable: updated }
 }

@@ -341,7 +341,7 @@ export default function TeamPage() {
   const [passwordReveal, setPasswordReveal] = useState<{ name: string; password: string } | null>(null)
 
   const roles = me?.roles?.length ? me.roles : me?.role ? [me.role] : []
-  const isAdmin = roles.includes('OWNER') || roles.includes('AGENCY_ADMIN')
+  const isAdmin = roles.includes('OWNER')
   const isOwner = isAdmin
 
   const load = useCallback((includeInactive: boolean) => {

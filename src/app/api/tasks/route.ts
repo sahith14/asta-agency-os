@@ -45,16 +45,12 @@ const createSchema = z.object({
 export async function POST(req: NextRequest) {
   const { user, error } = await requireStaff(req)
   if (error) return error
-  // Task creation/assignment is a management action
-  if (!can(user, 'tasks.manage') && !can(user, 'tasks.work')) return jsonError('You do not have permission to create tasks', 403)
+  // Only the Founder (or authorised manager holding tasks.manage) can create & assign tasks
+  if (!can(user, 'tasks.manage')) return jsonError('Only the Founder can create and assign tasks', 403)
   const { data, error: vErr } = await parseBody(req, createSchema)
   if (vErr) return vErr
 
-  const isManagerial = can(user, 'tasks.manage')
-  if (data.assigneeId && data.assigneeId !== user.userId && !isManagerial) {
-    return jsonError('You do not have permission to assign tasks to other team members', 403)
-  }
-  const effectiveAssignee = data.assigneeId ?? (!isManagerial ? user.userId : undefined)
+  const effectiveAssignee = data.assigneeId
   if (effectiveAssignee) {
     const emp = await db.employee.findUnique({ where: { id: effectiveAssignee } })
     if (!emp || !emp.isActive) return json({ error: 'Assignee not found' }, 404)

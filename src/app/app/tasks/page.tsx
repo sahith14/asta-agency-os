@@ -79,7 +79,10 @@ export default function TasksPage() {
       setBusy(false)
       setCreateOpen(false)
       load(mine)
-    } catch { setBusy(false) }
+    } catch (err) {
+      setBusy(false)
+      toast({ title: 'Could not create task', description: err instanceof Error ? err.message : 'Error', variant: 'destructive' })
+    }
   }
 
   return (
@@ -93,34 +96,36 @@ export default function TasksPage() {
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={mine} onCheckedChange={c => setMine(!!c)} /> Only mine
           </label>
-          <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" />New task</Button></DialogTrigger>
-            <DialogContent>
-              <DialogHeader><DialogTitle>New task</DialogTitle></DialogHeader>
-              <form onSubmit={onCreate} className="space-y-4">
-                <div className="space-y-1.5"><Label htmlFor="tk-title">Title</Label><Input id="tk-title" name="title" required maxLength={200} /></div>
-                <div className="space-y-1.5"><Label htmlFor="tk-desc">Description</Label><Textarea id="tk-desc" name="description" rows={2} /></div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5"><Label>Project</Label>
-                    <Select name="projectId" defaultValue="none"><SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent><SelectItem value="none">General</SelectItem>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+          {canManage && (
+            <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+              <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" />New task</Button></DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>New task</DialogTitle></DialogHeader>
+                <form onSubmit={onCreate} className="space-y-4">
+                  <div className="space-y-1.5"><Label htmlFor="tk-title">Title</Label><Input id="tk-title" name="title" required maxLength={200} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="tk-desc">Description</Label><Textarea id="tk-desc" name="description" rows={2} /></div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5"><Label>Project</Label>
+                      <Select name="projectId" defaultValue="none"><SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value="none">General</SelectItem>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                    <div className="space-y-1.5"><Label>Assignee</Label>
+                      <Select name="assigneeId" defaultValue="none"><SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent><SelectItem value="none">Unassigned</SelectItem>{team.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select>
+                    </div>
                   </div>
-                  <div className="space-y-1.5"><Label>Assignee</Label>
-                    <Select name="assigneeId" defaultValue="none"><SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent><SelectItem value="none">Unassigned</SelectItem>{team.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent></Select>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5"><Label>Priority</Label>
+                      <Select name="priority" defaultValue="MEDIUM"><SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{PRIORITIES.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
+                    </div>
+                    <div className="space-y-1.5"><Label htmlFor="tk-due">Due date</Label><Input id="tk-due" name="dueDate" type="date" /></div>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5"><Label>Priority</Label>
-                    <Select name="priority" defaultValue="MEDIUM"><SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>{PRIORITIES.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
-                  </div>
-                  <div className="space-y-1.5"><Label htmlFor="tk-due">Due date</Label><Input id="tk-due" name="dueDate" type="date" /></div>
-                </div>
-                <DialogFooter><Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Create task</Button></DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+                  <DialogFooter><Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Create task</Button></DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
         </div>
       </div>
 

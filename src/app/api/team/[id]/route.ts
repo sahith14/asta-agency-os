@@ -10,7 +10,7 @@ import { EMPLOYEE_ROLES, ROLE_DEPARTMENTS } from '@/lib/constants'
  * Role assignment is centralised: the only place an employee's primary role or
  * extra roles can change. No manager endpoint can grant or alter roles.
  */
-const ADMIN_ROLES = ['OWNER', 'AGENCY_ADMIN'] as const
+const ADMIN_ROLES = ['OWNER'] as const
 
 const updateSchema = z.object({
   name: z.string().min(1).max(120).optional(),

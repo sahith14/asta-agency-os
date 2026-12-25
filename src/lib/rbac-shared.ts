@@ -235,7 +235,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
   // Marketing & social
   [R.SOCIAL_MEDIA_MANAGER]: [
     'clients.read', 'projects.read', 'deliverables.read',
-    'social.manage', 'tasks.work', 'tasks.manage', 'meetings.manage', 'search.global',
+    'social.manage', 'tasks.work', 'meetings.manage', 'search.global',
   ],
   [R.SOCIAL_MEDIA_EXECUTIVE]: [
     'clients.read', 'projects.read', 'deliverables.read',

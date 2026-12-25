@@ -80,10 +80,10 @@ const createSchema = z.object({
 })
 
 export async function POST(req: NextRequest) {
-  // Employee account creation & role assignment — Founder / authorised Super Admin only
+  // Strictly Founder (OWNER) only can create accounts and assign roles
   const { user, error } = await requireStaff(req)
   if (error) return error
-  if (!can(user, 'team.manage')) return jsonError('Only the Founder or an authorised Super Admin can create employee accounts', 403)
+  if (!user.roles.includes('OWNER')) return jsonError('Only the Founder can add team members and assign roles', 403)
   const { data, error: vErr } = await parseBody(req, createSchema)
   if (vErr) return vErr
 
