@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AuthBackdrop } from '@/components/auth/auth-backdrop'
 import { api, setStoredToken } from '@/lib/client'
@@ -25,82 +24,6 @@ function GoogleMark() {
   )
 }
 
-// ── Demo access — one login per role, filled for you (no typing, no typos) ──
-const TEAM_PW = 'AstaTeam!2026'
-const DEMO_ACCOUNTS: { group: string; items: { role: string; email: string; password: string }[] }[] = [
-  {
-    group: 'Leadership',
-    items: [
-      { role: 'Founder (OWNER)', email: 'founder@astas.local', password: 'AstaAdmin!2026' },
-      { role: 'Operations Manager', email: 'ops.kiran@asta-agency.test', password: TEAM_PW },
-      { role: 'Agency Admin', email: 'admin.roja@asta-agency.test', password: TEAM_PW },
-    ],
-  },
-  {
-    group: 'Client & Project',
-    items: [
-      { role: 'Account Manager', email: 'am.arjun@asta-agency.test', password: TEAM_PW },
-      { role: 'Client Manager', email: 'cm.lakshmi@asta-agency.test', password: TEAM_PW },
-      { role: 'Project Manager', email: 'pm.ravi@asta-agency.test', password: TEAM_PW },
-      { role: 'Client Success Manager', email: 'cs.anitha@asta-agency.test', password: TEAM_PW },
-      { role: 'Production Coordinator', email: 'pc.manav@asta-agency.test', password: TEAM_PW },
-    ],
-  },
-  {
-    group: 'Content & Creative',
-    items: [
-      { role: 'Creative Director', email: 'cd.zoya@asta-agency.test', password: TEAM_PW },
-      { role: 'Content Manager', email: 'cm.chitra@asta-agency.test', password: TEAM_PW },
-      { role: 'Content Strategist', email: 'strategist.ishaan@asta-agency.test', password: TEAM_PW },
-      { role: 'Lead Scriptwriter', email: 'lead.mira@asta-agency.test', password: TEAM_PW },
-      { role: 'Scriptwriter', email: 'writer.farhan@asta-agency.test', password: TEAM_PW },
-      { role: 'Copywriter', email: 'copy.tara@asta-agency.test', password: TEAM_PW },
-    ],
-  },
-  {
-    group: 'Production',
-    items: [
-      { role: 'DOP', email: 'dop.dev@asta-agency.test', password: TEAM_PW },
-      { role: 'Photographer', email: 'photo.nik@asta-agency.test', password: TEAM_PW },
-      { role: 'Videographer', email: 'video.om@asta-agency.test', password: TEAM_PW },
-      { role: 'Camera Operator', email: 'cam.rithvik@asta-agency.test', password: TEAM_PW },
-      { role: 'Assistant Camera', email: 'acam.sana@asta-agency.test', password: TEAM_PW },
-      { role: 'Lighting Technician', email: 'light.balu@asta-agency.test', password: TEAM_PW },
-      { role: 'Production Assistant', email: 'pa.nikhil@asta-agency.test', password: TEAM_PW },
-    ],
-  },
-  {
-    group: 'Post-Production',
-    items: [
-      { role: 'Post Supervisor', email: 'post.shekar@asta-agency.test', password: TEAM_PW },
-      { role: 'Lead Video Editor', email: 'lead.vikram@asta-agency.test', password: TEAM_PW },
-      { role: 'Video Editor', email: 'editor01@asta-agency.test', password: TEAM_PW },
-      { role: 'Assistant Video Editor', email: 'aeditor.priya@asta-agency.test', password: TEAM_PW },
-      { role: 'Motion Graphics Artist', email: 'motion.abhay@asta-agency.test', password: TEAM_PW },
-      { role: 'Colour Grading Artist', email: 'colour.geetha@asta-agency.test', password: TEAM_PW },
-      { role: 'Sound Designer', email: 'sound.kabir@asta-agency.test', password: TEAM_PW },
-      { role: 'QC Reviewer', email: 'qc.ravi@asta-agency.test', password: TEAM_PW },
-    ],
-  },
-  {
-    group: 'Marketing & Social',
-    items: [
-      { role: 'Social Media Manager', email: 'social.ananya@asta-agency.test', password: TEAM_PW },
-      { role: 'Social Media Executive', email: 'sme.riya@asta-agency.test', password: TEAM_PW },
-      { role: 'Community Manager', email: 'community.veer@asta-agency.test', password: TEAM_PW },
-    ],
-  },
-  {
-    group: 'Finance & Web',
-    items: [
-      { role: 'Finance Manager', email: 'fin.meera@asta-agency.test', password: TEAM_PW },
-      { role: 'Finance Support', email: 'fin.support@asta-agency.test', password: TEAM_PW },
-      { role: 'Accountant', email: 'acct.sunil@asta-agency.test', password: TEAM_PW },
-      { role: 'Web Developer', email: 'web.dinesh@asta-agency.test', password: TEAM_PW },
-    ],
-  },
-]
-
 export default function LoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
@@ -114,7 +37,6 @@ export default function LoginPage() {
   const [forgotError, setForgotError] = useState<string | null>(null)
   const signedInRef = useRef(false)
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [pickedDemo, setPickedDemo] = useState<{ role: string; email: string; password: string } | null>(null)
   // Deep-link return: middleware appends ?from=<path> when redirecting an
   // unauthenticated visitor; send them back there after a successful sign-in.
   const redirectToRef = useRef<string | null>(null)
@@ -167,15 +89,6 @@ export default function LoginPage() {
       if (navTimerRef.current) clearTimeout(navTimerRef.current)
     }
   }, [router])
-
-  function pickDemo(email: string) {
-    const found = DEMO_ACCOUNTS.flatMap(g => g.items).find(i => i.email === email)
-    if (!found) return
-    setPickedDemo(found)
-    setEmail(found.email)
-    setPassword(found.password)
-    setError(null)
-  }
 
   async function signIn(emailValue: string, passwordValue: string) {
     setError(null)
@@ -271,33 +184,6 @@ export default function LoginPage() {
                 {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Sign in
               </Button>
             </form>
-
-            {/* ── Demo access — quick-fill any role (no typing) ── */}
-            <div className="mt-5 rounded-lg border border-dashed border-border bg-muted/30 p-3">
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Demo access — pick a role to auto-fill
-              </p>
-              <Select onValueChange={pickDemo} value={pickedDemo?.email ?? ''}>
-                <SelectTrigger className="w-full" aria-label="Demo role">
-                  <SelectValue placeholder="Choose a role…" />
-                </SelectTrigger>
-                <SelectContent className="max-h-72">
-                  {DEMO_ACCOUNTS.map(g => (
-                    <SelectGroup key={g.group}>
-                      <SelectLabel>{g.group}</SelectLabel>
-                      {g.items.map(i => (
-                        <SelectItem key={i.email} value={i.email}>{i.role}</SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ))}
-                </SelectContent>
-              </Select>
-              {pickedDemo && (
-                <p className="mt-2 break-all font-mono text-[11px] leading-relaxed text-muted-foreground" data-testid="demo-cred-hint">
-                  {pickedDemo.email} · {pickedDemo.password} — press Sign in
-                </p>
-              )}
-            </div>
 
             {/* ── Google sign-in — full navigation to the OAuth start route ── */}
             <div className="mt-4 flex items-center gap-3" aria-hidden="true">

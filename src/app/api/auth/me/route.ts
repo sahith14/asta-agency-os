@@ -6,8 +6,15 @@ export async function GET(req: NextRequest) {
   if (!user) return jsonError('Authentication required', 401)
   return json({
     user: {
-      name: user.name, email: user.email, role: user.role, roles: user.roles,
-      userType: user.userType, clientId: user.clientId, mustChangePassword: user.mustChangePassword,
+      id: user.userId,
+      userId: user.userId,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      roles: user.roles,
+      userType: user.userType,
+      clientId: user.clientId,
+      mustChangePassword: user.mustChangePassword,
     },
   })
 }

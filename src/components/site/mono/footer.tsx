@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowUpRight, Download, Instagram, Linkedin, MapPin, Twitter } from 'lucide-react'
+import { ArrowUpRight, Instagram, Linkedin, MapPin, Twitter } from 'lucide-react'
 import { site, CONTACT_PLACEHOLDERS } from '@/lib/site-content'
 
 /**
@@ -194,16 +194,6 @@ export function MonoFooter() {
             <span aria-hidden="true">·</span>
             <span>Website &amp; video production studio</span>
           </p>
-
-          {/* full project download — complete source + data + media package */}
-          <a
-            href="/asta-agency-os.zip"
-            download="asta-agency-os.zip"
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/15 px-3 transition-colors duration-300 hover:border-white/40 hover:text-white"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Download source
-          </a>
         </div>
       </div>
     </footer>

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { SESSION_COOKIE, createSession, audit } from '@/lib/auth'
 import { exchangeGoogleCode, googleConfigured, googleRedirectUri, GOOGLE_STATE_COOKIE } from '@/lib/google-auth'
+import { publicOrigin } from '@/lib/public-origin'
+import { isSecureRequest } from '@/lib/upload-security'
 
 /**
  * GET /api/auth/google/callback — OAuth return point.
@@ -10,7 +12,8 @@ import { exchangeGoogleCode, googleConfigured, googleRedirectUri, GOOGLE_STATE_C
  * Google never auto-creates accounts (security: the admin decides who has access).
  */
 export async function GET(req: NextRequest) {
-  const origin = req.nextUrl.origin
+  const origin = publicOrigin(req)
+  const secure = isSecureRequest(req)
   const fail = (reason: string) => NextResponse.redirect(new URL(`/login?google=${reason}`, origin))
 
   if (!googleConfigured()) return fail('not_configured')
@@ -24,7 +27,7 @@ export async function GET(req: NextRequest) {
 
   // burn the state cookie regardless of outcome
   const clearState = (res: NextResponse) => {
-    res.cookies.set(GOOGLE_STATE_COOKIE, '', { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 0 })
+    res.cookies.set(GOOGLE_STATE_COOKIE, '', { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: 0 })
     return res
   }
 
@@ -50,7 +53,7 @@ export async function GET(req: NextRequest) {
     )
     const dest = employee.mustChangePassword ? '/change-password' : '/app'
     const res = NextResponse.redirect(new URL(dest, origin))
-    res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 7 })
+    res.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: 60 * 60 * 24 * 7 })
     return clearState(res)
   }
 

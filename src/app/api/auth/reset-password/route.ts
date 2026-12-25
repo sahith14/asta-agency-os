@@ -2,6 +2,8 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { hashPassword, hashToken, audit, json, jsonError } from '@/lib/auth'
+import { rateLimitAll } from '@/lib/rate-limit'
+import { createHash } from 'crypto'
 
 /**
  * Complete a password reset started via /api/auth/forgot-password.
@@ -22,6 +24,13 @@ function passwordProblem(pw: string): string | null {
 }
 
 export async function POST(req: NextRequest) {
+  const fwd = req.headers.get('x-forwarded-for') ?? ''
+  const ip = fwd.split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown'
+  const rl = rateLimitAll(`reset-ip:${createHash('sha256').update(ip).digest('hex').slice(0, 24)}`, [
+    { limit: 10, windowMs: 15 * 60_000 },
+  ])
+  if (!rl.ok) return jsonError(`Too many reset attempts. Please wait ${Math.ceil(rl.retryAfterSec / 60)} minutes.`, 429)
+
   let body: unknown
   try { body = await req.json() } catch { return jsonError('Invalid JSON body', 400) }
   const parsed = schema.safeParse(body)
