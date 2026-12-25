@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { requireStaff, audit, json, jsonError } from '@/lib/auth'
 import { parseBody } from '@/lib/rbac'
 import { runTransition, canTransition } from '@/lib/pipeline'
+import { detectMediaSignature } from '@/lib/upload-security'
 
 // QC decision authority — mirrors the pipeline engine's REVIEWERS gate.
 const QC_DECISION_ROLES = [
@@ -62,25 +63,31 @@ async function parseMultipartVersion(req: NextRequest): Promise<z.infer<typeof c
   const file = form.get('file')
   let previewReference = String(form.get('previewReference') ?? '').trim() || undefined
   if (file instanceof File && file.size > 0) {
-    const ext = EXT_BY_MIME[file.type]
-    if (!ext) {
-      return jsonError(`Unsupported file type "${file.type || 'unknown'}" — use MP4 / WebM / MOV video or JPG / PNG / WebP image`, 415)
-    }
     if (file.size > MAX_VERSION_BYTES) {
       return jsonError(`File is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is ${MAX_VERSION_BYTES / 1024 / 1024} MB`, 413)
     }
+    const bytes = Buffer.from(await file.arrayBuffer())
+    const detected = detectMediaSignature(bytes)
+    if (!detected || !EXT_BY_MIME[detected.mime]) {
+      return jsonError('Unsupported or invalid file content — use MP4 / WebM / MOV video or JPG / PNG / WebP image', 415)
+    }
     const dir = path.join(process.cwd(), VERSION_UPLOAD_DIR)
     fs.mkdirSync(dir, { recursive: true })
-    const name = `${randomUUID()}.${ext}`
-    fs.writeFileSync(path.join(dir, name), Buffer.from(await file.arrayBuffer()))
+    const name = `${randomUUID()}.${detected.ext}`
+    fs.writeFileSync(path.join(dir, name), bytes)
     previewReference = `/${VERSION_UPLOAD_DIR.replace(/^public\//, '')}/${name}`
   }
   if (!previewReference) return jsonError('Provide an export file or a preview reference link', 400)
-  return createSchema.parse({
+  const parsed = createSchema.safeParse({
     previewReference,
     changeSummary: String(form.get('changeSummary') ?? '').trim() || undefined,
     submitForReview: String(form.get('submitForReview') ?? form.get('submitForInternalReview') ?? '') === 'true' || undefined,
   })
+  if (!parsed.success) {
+    const first = parsed.error.issues[0]
+    return jsonError(`Invalid input: ${first?.path?.join('.') ?? 'form'} — ${first?.message ?? 'validation failed'}`, 400)
+  }
+  return parsed.data
 }
 
 /**

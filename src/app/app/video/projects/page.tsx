@@ -228,7 +228,7 @@ function ProjectEditDialog({ project, onSaved, onClose, isFounder }: { project: 
                 <SelectTrigger aria-label="Project manager"><SelectValue placeholder="Unassigned" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Unassigned</SelectItem>
-                  {managers.filter(m => ['OWNER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'].includes(m.role)).map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+                  {managers.filter(m => ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'CREATIVE_DIRECTOR', 'CONTENT_MANAGER'].includes(m.role)).map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -256,7 +256,7 @@ function ProjectEditDialog({ project, onSaved, onClose, isFounder }: { project: 
           {isFounder && (
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5"><Label htmlFor="ep-budget">Budget ({currencySymbol()})</Label><Input id="ep-budget" name="budget" type="number" min={0} step="0.01" defaultValue={project.budget ?? ''} /></div>
-            <div className="space-y-1.5"><Label htmlFor="ep-price">Agreed price ({currencySymbol()})</Label><Input id="ep-price" name="price" type="number" min={0} step="0.01" defaultValue={project.agreedPrice ?? ''} /></div>
+            <div className="space-y-1.5"><Label htmlFor="ep-price">Agreed price ({currencySymbol()})</Label><Input id="ep-price" name="agreedPrice" type="number" min={0} step="0.01" defaultValue={project.agreedPrice ?? ''} /></div>
           </div>
           )}
           <div className="space-y-1.5">

@@ -59,11 +59,48 @@ export const portfolioUpdateSchema = z.object({
  * Official embed players (youtube.com/embed, player.vimeo, instagram /embed)
  * are iframe-friendly by design and skip the network probe entirely.
  */
+import dns from 'dns/promises'
+import net from 'net'
+
+function isPrivateOrBlockedIp(ip: string): boolean {
+  const normalized = ip.toLowerCase()
+  if (net.isIPv4(normalized)) {
+    const parts = normalized.split('.').map(Number)
+    if (parts[0] === 0 || parts[0] === 10 || parts[0] === 127) return true
+    if (parts[0] === 169 && parts[1] === 254) return true
+    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true
+    if (parts[0] === 192 && parts[1] === 168) return true
+    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true
+    if (parts[0] >= 224) return true
+    return false
+  }
+  if (net.isIPv6(normalized)) {
+    if (normalized === '::' || normalized === '::1') return true
+    if (normalized.startsWith('fc') || normalized.startsWith('fd') || normalized.startsWith('fe80:')) return true
+    if (normalized.startsWith('::ffff:')) {
+      return isPrivateOrBlockedIp(normalized.slice(7))
+    }
+    return false
+  }
+  return true
+}
+
 export async function probeEmbeddable(url: string): Promise<boolean> {
   if (!/^https?:\/\//i.test(url)) return false
   if (isKnownEmbeddable(url)) return true
   try {
-    const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(6000), redirect: 'follow' })
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false
+    const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false
+    if (net.isIP(host)) {
+      if (isPrivateOrBlockedIp(host)) return false
+    } else {
+      const addrs = await dns.lookup(host, { all: true })
+      if (addrs.length === 0 || addrs.some(a => isPrivateOrBlockedIp(a.address))) return false
+    }
+    const res = await fetch(parsed.toString(), { method: 'HEAD', signal: AbortSignal.timeout(5000), redirect: 'manual' })
+    if (res.status >= 300 && res.status < 400) return false
     const xfo = (res.headers.get('x-frame-options') ?? '').toUpperCase()
     if (xfo.includes('DENY')) return false
     if (xfo.includes('SAMEORIGIN')) return false // we are never the same origin as the client site
@@ -72,6 +109,6 @@ export async function probeEmbeddable(url: string): Promise<boolean> {
     if (m && !/\bself\b|\*/.test(m[1])) return false
     return true
   } catch {
-    return true // probe failed — let the iframe try its best
+    return false // fail closed on blocked/unreachable targets
   }
 }

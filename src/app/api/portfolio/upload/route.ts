@@ -4,6 +4,7 @@ import path from 'path'
 import { randomUUID } from 'crypto'
 import { requireRole, audit, json, jsonError } from '@/lib/auth'
 import { UPLOAD_DIR } from '@/lib/portfolio-schema'
+import { detectMediaSignature } from '@/lib/upload-security'
 
 /**
  * POST /api/portfolio/upload — real binary file upload for the public WORK
@@ -41,15 +42,22 @@ export async function POST(req: NextRequest) {
   const file = form.get('file')
   if (!(file instanceof File)) return jsonError('No file provided', 400)
 
-  const ext = EXT_BY_MIME[file.type]
-  if (!ext) {
+  if (file.size === 0) return jsonError('File is empty', 400)
+  if (file.size > MAX_VIDEO_BYTES) {
+    return jsonError(`File is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is ${MAX_VIDEO_BYTES / 1024 / 1024} MB`, 413)
+  }
+
+  const bytes = Buffer.from(await file.arrayBuffer())
+  const detected = detectMediaSignature(bytes)
+  if (!detected || !EXT_BY_MIME[detected.mime]) {
     return jsonError(
-      `Unsupported file type "${file.type || 'unknown'}" — use MP4 / WebM / MOV video or JPG / PNG / WebP / GIF image`,
+      `Unsupported or invalid file content — use MP4 / WebM / MOV video or JPG / PNG / WebP / GIF image`,
       415
     )
   }
 
-  const isVideo = file.type.startsWith('video/')
+  const isVideo = detected.kind === 'video'
+  const ext = detected.ext
   const maxBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES
   if (file.size > maxBytes) {
     return jsonError(
@@ -57,13 +65,11 @@ export async function POST(req: NextRequest) {
       413
     )
   }
-  if (file.size === 0) return jsonError('File is empty', 400)
 
   const dir = path.join(process.cwd(), UPLOAD_DIR)
   fs.mkdirSync(dir, { recursive: true })
 
   const name = `${randomUUID()}.${ext}`
-  const bytes = Buffer.from(await file.arrayBuffer())
   fs.writeFileSync(path.join(dir, name), bytes)
 
   const url = `/${UPLOAD_DIR.replace(/^public\//, '')}/${name}` // /uploads/portfolio/<uuid>.<ext>

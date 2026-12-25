@@ -4,9 +4,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   /* config options here */
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
-  reactStrictMode: false,
+  reactStrictMode: true,
   // Baseline production security headers (safe defaults; CSP intentionally not
   // set here because Next.js inline bootstrap scripts require a nonce strategy).
   async headers() {

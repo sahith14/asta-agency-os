@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireStaff, audit, notify, makeReference, json, jsonError } from '@/lib/auth'
+import { DeliverableStatus } from '@prisma/client'
 import { can, anyGlobalReader, getPagination, parseBody } from '@/lib/rbac'
 
 export async function GET(req: NextRequest) {
@@ -10,6 +11,9 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const { skip, take } = getPagination(url)
   const status = url.searchParams.get('status')
+  if (status && !Object.values(DeliverableStatus).includes(status as DeliverableStatus)) {
+    return jsonError(`Invalid status filter: ${status}`, 400)
+  }
   const projectId = url.searchParams.get('projectId')
   const editorId = url.searchParams.get('editorId')
   const videoProjectId = url.searchParams.get('videoProjectId')
@@ -18,18 +22,24 @@ export async function GET(req: NextRequest) {
   // Global readers (management, leads, finance) see everything; delivery roles
   // see only videos where they are on the crew.
   const isAssignedOnly = !anyGlobalReader(user.roles)
+  const andConditions: Array<Record<string, unknown>> = []
+  if (search) {
+    andConditions.push({ OR: [{ title: { contains: search } }, { reference: { contains: search } }] })
+  }
+  if (isAssignedOnly) {
+    andConditions.push({
+      OR: [
+        { editorId: user.userId }, { videographerId: user.userId }, { writerId: user.userId },
+        { dopId: user.userId }, { photographerId: user.userId }, { qcReviewerId: user.userId }, { socialManagerId: user.userId },
+      ],
+    })
+  }
   const where = {
     ...(status ? { status: status as 'IDEA' } : {}),
     ...(projectId ? { projectId } : {}),
     ...(videoProjectId ? { videoProjectId } : {}),
     ...(editorId ? { editorId } : {}),
-    ...(search ? { OR: [{ title: { contains: search } }, { reference: { contains: search } }] } : {}),
-    ...(isAssignedOnly ? {
-      OR: [
-        { editorId: user.userId }, { videographerId: user.userId }, { writerId: user.userId },
-        { dopId: user.userId }, { photographerId: user.userId }, { qcReviewerId: user.userId }, { socialManagerId: user.userId },
-      ],
-    } : {}),
+    ...(andConditions.length ? { AND: andConditions } : {}),
   }
 
   const [total, deliverables] = await Promise.all([
@@ -114,9 +124,15 @@ export async function POST(req: NextRequest) {
   }
 
   const deliverable = await db.$transaction(async (tx) => {
+    const maxRow = await tx.videoDeliverable.aggregate({
+      where: { videoProjectId: project.videoProject!.id },
+      _max: { number: true },
+    })
+    const nextNumber = (maxRow._max.number ?? 0) + 1
     const d = await tx.videoDeliverable.create({
       data: {
         reference: makeReference('VD'),
+        number: nextNumber,
         projectId: data.projectId,
         videoProjectId: project.videoProject!.id,
         title: data.title,

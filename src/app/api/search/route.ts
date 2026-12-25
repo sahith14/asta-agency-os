@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { requireStaff, json, jsonError } from '@/lib/auth'
 import { anyGlobalReader } from '@/lib/rbac'
 
-// GET /api/search?q=... — role-scoped global search across clients, projects, tasks, deliverables, shoots
+// GET /api/search?q=... — role-scoped global search across clients, projects, tasks, deliverables
 export async function GET(req: NextRequest) {
   const { user, error } = await requireStaff(req)
   if (error) return error
@@ -14,29 +14,44 @@ export async function GET(req: NextRequest) {
   const globalReader = anyGlobalReader(user.roles)
   const results: Array<{ type: string; id: string; title: string; subtitle: string; href: string }> = []
 
-  const clients = globalReader || ['SUPPORT_FINANCE'].includes(user.role)
+  const crewOr = [
+    { editorId: user.userId },
+    { videographerId: user.userId },
+    { writerId: user.userId },
+    { dopId: user.userId },
+    { photographerId: user.userId },
+    { qcReviewerId: user.userId },
+    { socialManagerId: user.userId },
+  ]
+
+  const clients = globalReader || user.roles.some(r => ['FINANCE_MANAGER', 'SUPPORT_FINANCE', 'ACCOUNTANT'].includes(r))
     ? await db.client.findMany({ where: { isActive: true, OR: [{ name: { contains: q } }, { contactName: { contains: q } }] }, take: 5 })
     : []
   for (const c of clients) results.push({ type: 'Client', id: c.id, title: c.name, subtitle: c.businessCategory, href: `/app/clients/${c.id}` })
 
   const projectWhere = {
-    OR: [{ name: { contains: q } }, { reference: { contains: q } }],
-    ...(globalReader ? {} : {
-      OR: [
-        { managerId: user.userId },
-        { deliverables: { some: { OR: [{ editorId: user.userId }, { videographerId: user.userId }] } } },
-        { tasks: { some: { assigneeId: user.userId } } },
-      ],
-    }),
+    AND: [
+      { OR: [{ name: { contains: q } }, { reference: { contains: q } }] },
+      ...(globalReader ? [] : [{
+        OR: [
+          { managerId: user.userId },
+          { deliverables: { some: { OR: crewOr } } },
+          { tasks: { some: { assigneeId: user.userId } } },
+        ],
+      }]),
+    ],
   }
   const projects = await db.project.findMany({ where: projectWhere, include: { client: { select: { name: true } } }, take: 6 })
   for (const p of projects) results.push({ type: 'Project', id: p.id, title: p.name, subtitle: `${p.reference} · ${p.client.name}`, href: `/app/projects/${p.id}` })
 
+  const deliverableWhere = {
+    AND: [
+      { OR: [{ title: { contains: q } }, { reference: { contains: q } }] },
+      ...(globalReader ? [] : [{ OR: crewOr }]),
+    ],
+  }
   const deliverables = await db.videoDeliverable.findMany({
-    where: {
-      OR: [{ title: { contains: q } }, { reference: { contains: q } }],
-      ...(globalReader ? {} : { OR: [{ editorId: user.userId }, { videographerId: user.userId }] }),
-    },
+    where: deliverableWhere,
     include: { project: { select: { name: true } } },
     take: 6,
   })
@@ -45,7 +60,7 @@ export async function GET(req: NextRequest) {
   const tasks = await db.task.findMany({
     where: {
       title: { contains: q },
-      ...(globalReader ? {} : { assigneeId: user.userId }),
+      ...(globalReader ? {} : { OR: [{ assigneeId: user.userId }, { createdById: user.userId }] }),
     },
     take: 5,
   })

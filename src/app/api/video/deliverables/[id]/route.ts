@@ -134,7 +134,8 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   }
   for (const [field, label] of Object.entries(assignmentLabels)) {
     const val = updateData[field]
-    if (typeof val === 'string' && val && val !== user.userId) {
+    const prevVal = (deliverable as Record<string, unknown>)[field]
+    if (typeof val === 'string' && val && val !== prevVal && val !== user.userId) {
       await notify('EMPLOYEE', val, 'DELIVERABLE_ASSIGNED', `You were assigned as ${label}: ${updated.title}`, undefined, `/app/video/deliverables/${updated.id}`)
     }
   }
@@ -151,8 +152,10 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
   if (forbidden) return jsonError('Deliverable not found or access denied', 403)
   if (!deliverable) return jsonError('Deliverable not found', 404)
   const isManager = user.roles.some(r => ['OWNER', 'OPERATIONS_MANAGER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'CREATIVE_DIRECTOR', 'CONTENT_MANAGER', 'POST_SUPERVISOR'].includes(r))
-  const isAssigned = ['editorId', 'writerId', 'dopId', 'photographerId', 'videographerId', 'qcReviewerId', 'socialManagerId'].some(f => (deliverable as Record<string, unknown>)[f] === user.userId)
-  if (!isManager && !isAssigned) return jsonError('You do not have permission to delete this deliverable', 403)
+  if (!isManager) return jsonError('Only managers can delete deliverables', 403)
+  if (deliverable.lockedAt && !user.roles.includes('OWNER')) {
+    return jsonError('This deliverable is client-approved and locked. Only the Founder can delete it.', 403)
+  }
 
   await db.mediaAsset.updateMany({ where: { deliverableId: id }, data: { deliverableId: null } })
   await db.videoDeliverable.updateMany({ where: { replacesId: id }, data: { replacesId: null } })
