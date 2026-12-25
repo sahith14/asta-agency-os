@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Inbox, Loader2, Mail, Phone, Building2, Search, Trash2 } from 'lucide-react'
+import Link from 'next/link'
+import { Inbox, Loader2, Mail, Phone, Building2, Search, Trash2, FileText } from 'lucide-react'
 import { MessageDispatchButtons } from '@/components/message-dispatch-buttons'
 
 interface Enquiry {
@@ -232,16 +233,23 @@ export default function EnquiriesPage() {
                   {selected.phone && <a className="underline hover:text-foreground" href={`tel:${selected.phone}`}>{selected.phone}</a>}
                   {selected.companyName && <span>{selected.companyName}</span>}
                 </div>
-                <MessageDispatchButtons
-                  type="enquiry_reply"
-                  phone={selected.phone}
-                  email={selected.email}
-                  context={{
-                    clientName: selected.name,
-                    projectName: selected.service,
-                    contactName: me?.name,
-                  }}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button asChild size="sm" variant="default">
+                    <Link href={`/app/proposals?enquiryId=${selected.id}`}>
+                      <FileText className="h-3.5 w-3.5 mr-1" /> Build Quote
+                    </Link>
+                  </Button>
+                  <MessageDispatchButtons
+                    type="enquiry_reply"
+                    phone={selected.phone}
+                    email={selected.email}
+                    context={{
+                      clientName: selected.name,
+                      projectName: selected.service,
+                      contactName: me?.name,
+                    }}
+                  />
+                </div>
               </div>
               <form onSubmit={onSave} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">

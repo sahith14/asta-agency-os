@@ -19,6 +19,18 @@ const patchSchema = z.object({
   handledById: z.string().nullable().optional(),
 })
 
+export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
+  const { user, error } = await requireStaff(req)
+  if (error) return error
+  if (!user.roles.some(r => (ENQUIRY_MANAGERS as readonly string[]).includes(r))) {
+    return jsonError('You do not have permission to view enquiries', 403)
+  }
+  const { id } = await ctx.params
+  const enquiry = await db.siteEnquiry.findUnique({ where: { id } })
+  if (!enquiry) return jsonError('Enquiry not found', 404)
+  return json({ enquiry })
+}
+
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireStaff(req)
   if (error) return error

@@ -15,7 +15,7 @@ import { CurrencyToggle } from '@/components/currency-toggle'
 import {
   LayoutDashboard, Users, UserCircle, Briefcase, Clapperboard, Package, Film, CalendarDays,
   ListChecks, Wallet, BarChart3, Bell, Settings, Search, Menu, LogOut, ScrollText,
-  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox, Tag,
+  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox, Tag, FileText,
 } from 'lucide-react'
 
 export interface Me {
@@ -46,6 +46,7 @@ const NAV: Array<{ section: string; items: Array<{ href: string; label: string; 
     items: [
       { href: '/app', label: 'Overview', icon: LayoutDashboard, roles: [ALL] },
       { href: '/app/enquiries', label: 'Enquiries', icon: Inbox, roles: ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER'] },
+      { href: '/app/proposals', label: 'Proposals', icon: FileText, roles: ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER'] },
       { href: '/app/clients', label: 'Clients', icon: Users, roles: [...MANAGERS, 'FINANCE_MANAGER', 'SUPPORT_FINANCE', 'ACCOUNTANT', 'CONTENT_MANAGER', 'CREATIVE_DIRECTOR'] },
       { href: '/app/contacts', label: 'Contacts', icon: UserCircle, roles: ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'PRODUCTION_COORDINATOR', 'CONTENT_MANAGER', 'FINANCE_MANAGER', 'SUPPORT_FINANCE'] },
       { href: '/app/team', label: 'Team', icon: Briefcase, roles: [...LEADERSHIP, 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER'] },

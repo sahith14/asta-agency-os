@@ -760,8 +760,12 @@ export default function DeliverableWorkspacePage() {
     return (
       <Alert variant="destructive">
         <AlertTitle>Cannot open this video</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
-        <Button variant="outline" size="sm" className="mt-3" onClick={() => router.push('/app/video/deliverables')}><ArrowLeft className="h-4 w-4 mr-1" />Back to videos</Button>
+        <AlertDescription className="space-y-3">
+          <p>{error}</p>
+          <Button variant="outline" size="sm" onClick={() => router.push('/app/video/deliverables')}>
+            <ArrowLeft className="h-4 w-4 mr-1" />Back to videos
+          </Button>
+        </AlertDescription>
       </Alert>
     )
   }
