@@ -7,6 +7,7 @@ import { useMe } from '@/components/app-shell'
 import { isGlobalReader, anyRoleCan } from '@/lib/rbac-shared'
 import { StatusBadge, PriorityBadge } from '@/components/status-badge'
 import { StageBadge } from '@/components/pipeline-status'
+import { SlaRadarCard } from '@/components/sla-radar-card'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -193,6 +194,9 @@ export default function OverviewPage() {
           </Link>
         ))}
       </div>
+
+      {/* Stage 1: Role-scoped SLA Radar — real transition timestamps & payment math */}
+      <SlaRadarCard />
 
       {v.overdueVideos > 0 && (
         <Alert variant="destructive">

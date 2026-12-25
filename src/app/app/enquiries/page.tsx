@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Inbox, Loader2, Mail, Phone, Building2, Search, Trash2 } from 'lucide-react'
+import { MessageDispatchButtons } from '@/components/message-dispatch-buttons'
 
 interface Enquiry {
   id: string
@@ -225,10 +226,22 @@ export default function EnquiriesPage() {
                 <DialogDescription>{selected.service} · Preferred contact: {selected.contactMethod.replaceAll('_', ' ')}</DialogDescription>
               </DialogHeader>
               <div className="rounded-md border bg-muted/30 p-3 text-sm whitespace-pre-wrap">{selected.message}</div>
-              <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-                {selected.email && <a className="underline hover:text-foreground" href={`mailto:${selected.email}`}>{selected.email}</a>}
-                {selected.phone && <a className="underline hover:text-foreground" href={`tel:${selected.phone}`}>{selected.phone}</a>}
-                {selected.companyName && <span>{selected.companyName}</span>}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+                  {selected.email && <a className="underline hover:text-foreground" href={`mailto:${selected.email}`}>{selected.email}</a>}
+                  {selected.phone && <a className="underline hover:text-foreground" href={`tel:${selected.phone}`}>{selected.phone}</a>}
+                  {selected.companyName && <span>{selected.companyName}</span>}
+                </div>
+                <MessageDispatchButtons
+                  type="enquiry_reply"
+                  phone={selected.phone}
+                  email={selected.email}
+                  context={{
+                    clientName: selected.name,
+                    projectName: selected.service,
+                    contactName: me?.name,
+                  }}
+                />
               </div>
               <form onSubmit={onSave} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
