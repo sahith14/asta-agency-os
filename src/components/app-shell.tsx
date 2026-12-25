@@ -217,7 +217,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 
 
-  const isFullBleed = pathname.startsWith('/app/galaxy')
+  const isGalaxy = pathname.startsWith('/app/galaxy')
+
+  // Inside ASTA's Galaxy: full-screen standalone Discord-like hub (no regular sidebar/header).
+  if (isGalaxy) {
+    return <div className="h-screen w-screen overflow-hidden bg-[#0b0b0e]">{children}</div>
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -306,19 +311,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ScrollArea>
         </aside>
         <main className="flex-1 min-w-0">
-          {isFullBleed ? (
-            <div className="h-[calc(100vh-3.5rem)] overflow-hidden">{children}</div>
-          ) : (
-            <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">{children}</div>
-          )}
+          <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">{children}</div>
         </main>
       </div>
 
-      {!isFullBleed && (
-        <footer className="border-t py-3 px-4 text-center text-xs text-muted-foreground mt-auto">
-          AgencyOS — unified website & video production operations
-        </footer>
-      )}
+      <footer className="border-t py-3 px-4 text-center text-xs text-muted-foreground mt-auto">
+        AgencyOS — unified website & video production operations
+      </footer>
     </div>
   )
 }

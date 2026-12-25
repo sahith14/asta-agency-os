@@ -11,8 +11,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import Link from 'next/link'
 import {
-  Compass, Copy, Hash, Loader2, MessageSquare, Paperclip, Pencil, Phone, Pin,
+  ArrowLeft, CalendarDays, Compass, Copy, Hash, Loader2, MessageSquare, Paperclip, Pencil, Phone, Pin,
   Plus, Reply, Search, Send, Sparkles, Trash2, Users, Video, Volume2, X,
 } from 'lucide-react'
 
@@ -81,9 +82,16 @@ export default function GalaxyPage() {
   const [members, setMembers] = useState<GalaxyMember[]>([])
   const [loading, setLoading] = useState(true)
 
-  const [activeServerId, setActiveServerId] = useState<string>('dms') // server id or 'dms'
+  const [activeServerId, setActiveServerId] = useState<string>('dms') // server id | 'dms' | 'meetings'
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null)
   const [activeVoiceChannel, setActiveVoiceChannel] = useState<GalaxyChannel | null>(null)
+  const [meetings, setMeetings] = useState<Array<{ id: string; title: string; startAt: string; endAt: string; location: string | null; notes: string | null; client: { name: string } | null; project: { name: string } | null }>>([])
+  const [meetingModalOpen, setMeetingModalOpen] = useState(false)
+  const [mtgTitle, setMtgTitle] = useState('')
+  const [mtgDate, setMtgDate] = useState('')
+  const [mtgStart, setMtgStart] = useState('10:00')
+  const [mtgEnd, setMtgEnd] = useState('11:00')
+  const [mtgNotes, setMtgNotes] = useState('')
   const [showMembers, setShowMembers] = useState(true)
   const [showPins, setShowPins] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -136,11 +144,38 @@ export default function GalaxyPage() {
     }
   }, [toast])
 
+  const loadMeetings = useCallback(async () => {
+    try {
+      const d = await api<{ meetings: Array<{ id: string; title: string; startAt: string; endAt: string; location: string | null; notes: string | null; client: { name: string } | null; project: { name: string } | null }> }>('/api/meetings')
+      setMeetings(d.meetings)
+    } catch { /* ignore */ }
+  }, [])
+
   useEffect(() => {
     loadBootstrap(true)
+    loadMeetings()
     const poll = setInterval(() => { loadBootstrap(false) }, 8000)
     return () => clearInterval(poll)
-  }, [loadBootstrap])
+  }, [loadBootstrap, loadMeetings])
+
+  async function scheduleMeeting(e: FormEvent) {
+    e.preventDefault()
+    if (!mtgTitle.trim() || !mtgDate) return
+    try {
+      const startAt = new Date(`${mtgDate}T${mtgStart}:00`).toISOString()
+      const endAt = new Date(`${mtgDate}T${mtgEnd}:00`).toISOString()
+      await api('/api/meetings', {
+        method: 'POST',
+        body: { title: mtgTitle.trim(), startAt, endAt, location: "ASTA's Galaxy", notes: mtgNotes.trim() || undefined },
+      })
+      toast({ title: 'Team meeting scheduled inside ASTA\'s Galaxy' })
+      setMeetingModalOpen(false)
+      setMtgTitle(''); setMtgNotes('')
+      loadMeetings()
+    } catch (err) {
+      toast({ title: 'Could not schedule meeting', description: err instanceof Error ? err.message : 'Error', variant: 'destructive' })
+    }
+  }
 
   const loadMessages = useCallback(async (channelId: string) => {
     const params = new URLSearchParams()
@@ -160,7 +195,7 @@ export default function GalaxyPage() {
   }, [activeChannelId, loadMessages])
 
   const activeServer = useMemo(
-    () => (activeServerId === 'dms' ? null : servers.find(s => s.id === activeServerId) ?? null),
+    () => (activeServerId === 'dms' || activeServerId === 'meetings' ? null : servers.find(s => s.id === activeServerId) ?? null),
     [activeServerId, servers],
   )
 
@@ -181,6 +216,11 @@ export default function GalaxyPage() {
     setSearchQuery('')
     if (serverId === 'dms') {
       setActiveChannelId(dms[0]?.id ?? null)
+      return
+    }
+    if (serverId === 'meetings') {
+      setActiveChannelId(null)
+      loadMeetings()
       return
     }
     const s = servers.find(x => x.id === serverId)
@@ -330,6 +370,16 @@ export default function GalaxyPage() {
     <div className="h-full flex bg-[#141418] text-white overflow-hidden select-none">
       {/* ── 1. Server Rail (Discord-style) ───────────────────────────────── */}
       <div className="w-[68px] shrink-0 bg-[#0b0b0e] border-r border-white/10 py-3 flex flex-col items-center gap-2.5 overflow-y-auto">
+        <Link
+          href="/app"
+          title="Back to AgencyOS Dashboard"
+          className="h-11 w-11 rounded-2xl bg-white/10 text-white/80 hover:bg-white hover:text-black hover:rounded-xl flex items-center justify-center transition-all"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+
+        <div className="w-7 h-px bg-white/15" />
+
         <button
           onClick={() => selectServer('dms')}
           title="Direct Messages"
@@ -338,6 +388,16 @@ export default function GalaxyPage() {
           }`}
         >
           <MessageSquare className="h-5 w-5" />
+        </button>
+
+        <button
+          onClick={() => selectServer('meetings')}
+          title="Team Meetings"
+          className={`h-11 w-11 rounded-2xl flex items-center justify-center transition-all ${
+            activeServerId === 'meetings' ? 'bg-white text-black rounded-xl' : 'bg-white/10 text-white hover:bg-white/20 hover:rounded-xl'
+          }`}
+        >
+          <CalendarDays className="h-5 w-5" />
         </button>
 
         <div className="w-7 h-px bg-white/15" />
@@ -382,7 +442,7 @@ export default function GalaxyPage() {
           <div className="min-w-0">
             <p className="text-sm font-bold truncate flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-white/70 shrink-0" />
-              {activeServer ? activeServer.name : "ASTA's Galaxy DMs"}
+              {activeServer ? activeServer.name : activeServerId === 'meetings' ? 'Team Meetings' : "ASTA's Galaxy DMs"}
             </p>
           </div>
           {activeServer && (
@@ -590,9 +650,53 @@ export default function GalaxyPage() {
           />
         )}
 
-        {/* Messages stream */}
+        {/* Messages stream or Team Meetings Hub */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 select-text">
-          {!activeChannel ? (
+          {activeServerId === 'meetings' ? (
+            <div className="max-w-3xl mx-auto space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                <div>
+                  <h2 className="text-lg font-bold flex items-center gap-2"><CalendarDays className="h-5 w-5" /> Team Meetings</h2>
+                  <p className="text-xs text-white/50">All studio meetings live inside ASTA&apos;s Galaxy — jump directly into HD video &amp; screen share.</p>
+                </div>
+                <Button size="sm" className="bg-white text-black hover:bg-white/85" onClick={() => setMeetingModalOpen(true)}>
+                  <Plus className="h-4 w-4 mr-1" /> Schedule Meeting
+                </Button>
+              </div>
+              {meetings.length === 0 ? (
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] p-10 text-center text-sm text-white/50">
+                  No meetings scheduled yet. Click <strong className="text-white">Schedule Meeting</strong> or join any voice/video room from a server!
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {meetings.map(mtg => {
+                    const room = servers[0]?.channels.find(c => c.kind === 'VIDEO') ?? servers[0]?.channels.find(c => c.kind === 'VOICE')
+                    return (
+                      <div key={mtg.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm">{mtg.title}</p>
+                          <p className="text-xs text-white/55 mt-0.5">
+                            {fmtDateTime(mtg.startAt)} – {new Date(mtg.endAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                            {mtg.client ? ` · ${mtg.client.name}` : ''}{mtg.project ? ` · ${mtg.project.name}` : ''}
+                          </p>
+                          {mtg.notes && <p className="text-xs text-white/45 mt-1">{mtg.notes}</p>}
+                        </div>
+                        {room && (
+                          <Button
+                            size="sm"
+                            className="bg-emerald-500 text-black hover:bg-emerald-400"
+                            onClick={() => setActiveVoiceChannel({ ...room, name: mtg.title, kind: 'VIDEO' })}
+                          >
+                            <Video className="h-4 w-4 mr-1" /> Join Video Call
+                          </Button>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          ) : !activeChannel ? (
             <div className="h-full flex flex-col items-center justify-center text-center text-white/50 gap-2">
               <Sparkles className="h-8 w-8 opacity-40" />
               <p className="text-sm font-medium text-white/80">Welcome to ASTA&apos;s Galaxy</p>
@@ -846,6 +950,25 @@ export default function GalaxyPage() {
             <div className="space-y-1.5"><Label>Label</Label><Input value={attachName} onChange={e => setAttachName(e.target.value)} placeholder="e.g. Draft Cut v2" /></div>
           </div>
           <DialogFooter><Button onClick={() => setAttachOpen(false)}>Attach</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={meetingModalOpen} onOpenChange={setMeetingModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Schedule Team Meeting</DialogTitle>
+            <DialogDescription>Saved directly to the agency calendar and launchable inside ASTA&apos;s Galaxy.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={scheduleMeeting} className="space-y-3">
+            <div className="space-y-1.5"><Label>Title</Label><Input required value={mtgTitle} onChange={e => setMtgTitle(e.target.value)} placeholder="e.g. Weekly Edit Review" /></div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1.5 col-span-1"><Label>Date</Label><Input type="date" required value={mtgDate} onChange={e => setMtgDate(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>Start</Label><Input type="time" required value={mtgStart} onChange={e => setMtgStart(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label>End</Label><Input type="time" required value={mtgEnd} onChange={e => setMtgEnd(e.target.value)} /></div>
+            </div>
+            <div className="space-y-1.5"><Label>Notes / Agenda</Label><Textarea rows={2} value={mtgNotes} onChange={e => setMtgNotes(e.target.value)} placeholder="Optional agenda" /></div>
+            <DialogFooter><Button type="submit">Schedule</Button></DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

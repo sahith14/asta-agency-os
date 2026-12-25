@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import {
   Users, Briefcase, Clapperboard, MonitorSmartphone, ListChecks, Wallet, CalendarDays, ArrowRight,
-  AlertTriangle, Film, Eye, CheckCircle2, Receipt, Repeat, Building2, ScrollText, GitBranch, type LucideIcon,
+  AlertTriangle, Film, Eye, CheckCircle2, Receipt, Repeat, Building2, ScrollText, GitBranch, Sparkles, type LucideIcon,
 } from 'lucide-react'
 
 interface OverviewData {
@@ -154,6 +154,7 @@ export default function OverviewPage() {
     { label: 'Clients', href: '/app/clients', icon: Building2 },
     { label: 'Projects', href: '/app/projects', icon: Briefcase },
     { label: 'Video pipeline', href: '/app/video', icon: Film },
+    { label: "ASTA's Galaxy", href: '/app/galaxy', icon: Sparkles },
     { label: 'Team', href: '/app/team', icon: Users },
     ...(financeReader ? [{ label: 'Finance', href: '/app/finance', icon: Wallet }] : []),
     { label: 'Calendar', href: '/app/calendar', icon: CalendarDays },
