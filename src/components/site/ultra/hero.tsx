@@ -92,12 +92,9 @@ export function UltraHero() {
   const openConfigurator = useConfigurator(s => s.openConfigurator)
   const reduced = useReducedMotion()
   const [loaded, setLoaded] = useState(false)
-  const mounted = useRef(false)
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    if (mounted.current) return
-    mounted.current = true
     const t = requestAnimationFrame(() => setLoaded(true))
     return () => cancelAnimationFrame(t)
   }, [])
