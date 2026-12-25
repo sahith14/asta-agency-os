@@ -21,23 +21,29 @@ export async function GET(req: NextRequest) {
       id: true, name: true, reference: true, serviceType: true, agreedPrice: true, budget: true, status: true,
       client: { select: { name: true } },
       expenses: { select: { amount: true } },
-      invoices: { select: { amount: true, status: true } },
+      invoices: { select: { id: true, amount: true, status: true, payments: { select: { amount: true } } } },
       _count: { select: { deliverables: true } },
     },
   })
 
   const rows = projects.map(p => {
-    const budget = p.budget ?? p.agreedPrice ?? 0
+    const agreedPrice = p.agreedPrice ?? 0
+    const budget = p.budget ?? agreedPrice
     const actual = p.expenses.reduce((s, e) => s + e.amount, 0)
-    const contribution = budget - actual
-    const marginPct = budget > 0 ? Math.round((contribution / budget) * 100) : null
-    const invoiced = p.invoices.filter(i => ['SENT', 'PAID', 'OVERDUE'].includes(i.status)).reduce((s, i) => s + i.amount, 0)
-    const collected = p.invoices.filter(i => i.status === 'PAID').reduce((s, i) => s + i.amount, 0)
-    const outstanding = invoiced - collected
+    const revenueBase = agreedPrice > 0 ? agreedPrice : budget
+    const contribution = revenueBase - actual
+    const marginPct = revenueBase > 0 ? Math.round((contribution / revenueBase) * 100) : null
+    const billableInvoices = p.invoices.filter(i => ['SENT', 'PAID', 'OVERDUE'].includes(i.status))
+    const invoiced = billableInvoices.reduce((s, i) => s + i.amount, 0)
+    const collected = billableInvoices.reduce((s, i) => {
+      const paidSum = i.payments.reduce((ps, pay) => ps + pay.amount, 0)
+      return s + (i.status === 'PAID' ? Math.max(i.amount, paidSum) : paidSum)
+    }, 0)
+    const outstanding = Math.max(0, invoiced - collected)
     return {
       id: p.id, name: p.name, reference: p.reference, serviceType: p.serviceType,
       client: p.client.name, status: p.status, deliverables: p._count.deliverables,
-      budget, actual, contribution, marginPct, invoiced, collected, outstanding,
+      agreedPrice, budget, actual, contribution, marginPct, invoiced, collected, outstanding,
     }
   })
 

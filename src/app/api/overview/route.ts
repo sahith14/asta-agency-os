@@ -107,7 +107,7 @@ export async function GET(req: NextRequest) {
       ? db.project.aggregate({ where: projectWhere, _sum: { agreedPrice: true } })
       : Promise.resolve({ _sum: { agreedPrice: null as number | null } }),
     financeVisible
-      ? db.invoice.findMany({ where: { status: { in: ['SENT', 'OVERDUE'] } }, select: { clientId: true, amount: true } })
+      ? db.invoice.findMany({ where: { status: { in: ['SENT', 'OVERDUE'] } }, select: { id: true, clientId: true, amount: true } })
       : Promise.resolve([]),
     financeVisible
       ? db.payment.findMany({ select: { clientId: true, amount: true, invoiceId: true } })

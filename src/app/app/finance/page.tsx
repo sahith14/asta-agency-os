@@ -269,6 +269,10 @@ export default function FinancePage() {
     api<{ clients: Array<{ id: string; name: string }> }>('/api/clients?pageSize=100').then(d => setClients(d.clients)).catch(() => {})
     api<{ projects: Array<{ id: string; name: string }> }>('/api/projects?pageSize=100').then(d => setProjects(d.projects)).catch(() => {})
   }, [])
+  useEffect(() => {
+    if (!isLeadership) return
+    api<Summary>('/api/finance/summary').then(setSummary).catch(() => {})
+  }, [isLeadership])
 
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()

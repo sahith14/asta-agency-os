@@ -92,7 +92,27 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     summary = `Voided invoice ${invoice.number}`
   }
 
-  const updated = await db.invoice.update({ where: { id }, data: updates })
+  const updated = await db.$transaction(async (tx) => {
+    if (data.action === 'markPaid') {
+      const paidAgg = await tx.payment.aggregate({ where: { invoiceId: id }, _sum: { amount: true } })
+      const remaining = Math.round((invoice.amount - (paidAgg._sum.amount ?? 0)) * 100) / 100
+      if (remaining > 0.005) {
+        await tx.payment.create({
+          data: {
+            clientId: invoice.clientId,
+            invoiceId: id,
+            amount: remaining,
+            method: 'BANK_TRANSFER',
+            reference: data.paidReference?.trim() || `MARKED-PAID-${invoice.number}`,
+            notes: 'Recorded automatically when invoice was marked paid',
+            receivedAt: now,
+            recordedById: user.userId,
+          },
+        })
+      }
+    }
+    return tx.invoice.update({ where: { id }, data: updates })
+  })
   await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'INVOICE_STATE', 'Invoice', id, summary)
   return json({ invoice: updated })
 }

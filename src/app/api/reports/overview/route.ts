@@ -12,25 +12,33 @@ export async function GET(req: NextRequest) {
   // (invoiced / collected revenue) is leadership-only.
   const financeAllowed = isSuperAdmin(user)
   const serviceType = new URL(req.url).searchParams.get('serviceType')
+  const serviceFilter = serviceType === 'WEBSITE' || serviceType === 'VIDEO_PRODUCTION'
+    ? (serviceType as 'WEBSITE' | 'VIDEO_PRODUCTION')
+    : null
   const where = {
     isArchived: false,
-    ...(serviceType === 'WEBSITE' || serviceType === 'VIDEO_PRODUCTION' ? { serviceType: serviceType as 'WEBSITE' | 'VIDEO_PRODUCTION' } : {}),
+    ...(serviceFilter ? { serviceType: serviceFilter } : {}),
   }
+  const invoiceWhere = {
+    status: { in: ['SENT', 'PAID', 'OVERDUE'] as ('SENT' | 'PAID' | 'OVERDUE')[] },
+    ...(serviceFilter ? { project: { serviceType: serviceFilter } } : {}),
+  }
+  const videoOnlyFilter = serviceFilter === 'WEBSITE' ? { projectId: '__none__' } : {}
   const now = new Date()
 
   const [clients, projectsByStatus, overdueProjects, videoCounts, invoicedAgg, collectedAgg, websiteCount, videoCount, teamWorkload, upcoming, overdueShoots, overdueDeliverables] = await Promise.all([
     db.client.count({ where: { isActive: true } }),
     db.project.groupBy({ by: ['status'], _count: { _all: true }, where }),
     db.project.count({ where: { ...where, status: { in: ['DISCOVERY', 'IN_PROGRESS', 'REVIEW'] }, targetDate: { lt: now } } }),
-    db.videoDeliverable.groupBy({ by: ['status'], _count: { _all: true } }),
-    db.invoice.aggregate({ where: { status: { in: ['SENT', 'PAID', 'OVERDUE'] } }, _sum: { amount: true } }),
-    db.invoice.aggregate({ where: { status: 'PAID' }, _sum: { amount: true } }),
+    db.videoDeliverable.groupBy({ by: ['status'], _count: { _all: true }, where: videoOnlyFilter }),
+    db.invoice.aggregate({ where: invoiceWhere, _sum: { amount: true } }),
+    db.invoice.aggregate({ where: { ...invoiceWhere, status: 'PAID' }, _sum: { amount: true } }),
     db.project.count({ where: { ...where, serviceType: 'WEBSITE' } }),
     db.project.count({ where: { ...where, serviceType: 'VIDEO_PRODUCTION' } }),
     db.employee.groupBy({ by: ['role'], _count: { _all: true }, where: { isActive: true } }),
     db.meeting.findMany({ where: { startAt: { gte: now } }, orderBy: { startAt: 'asc' }, take: 5, include: { client: { select: { name: true } } } }),
-    db.shootSession.count({ where: { status: { in: ['PLANNED', 'SCHEDULED'] }, date: { lt: now } } }),
-    db.videoDeliverable.count({ where: { status: { notIn: ['DELIVERED', 'CANCELLED'] }, deadline: { lt: now } } }),
+    db.shootSession.count({ where: { ...videoOnlyFilter, status: { in: ['PLANNED', 'SCHEDULED'] }, date: { lt: now } } }),
+    db.videoDeliverable.count({ where: { ...videoOnlyFilter, status: { notIn: ['DELIVERED', 'CANCELLED'] }, deadline: { lt: now } } }),
   ])
 
   const stageCounts: Record<string, number> = {}

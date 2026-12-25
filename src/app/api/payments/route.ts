@@ -59,30 +59,34 @@ export async function POST(req: NextRequest) {
   if (data.invoiceId) {
     const found = await db.invoice.findUnique({ where: { id: data.invoiceId }, select: { id: true, clientId: true, status: true, number: true, amount: true } })
     if (!found || found.clientId !== data.clientId) return jsonError('Invoice not found for this client', 404)
+    if (found.status === 'VOID') return jsonError('Cannot record a payment against a void invoice', 422)
     invoice = found
   }
 
-  const payment = await db.payment.create({
-    data: {
-      clientId: data.clientId,
-      invoiceId: data.invoiceId ?? null,
-      amount: data.amount,
-      method: data.method,
-      reference: data.reference,
-      notes: data.notes,
-      receivedAt: data.receivedAt ? new Date(data.receivedAt) : new Date(),
-      recordedById: user.userId,
-    },
-  })
+  const payment = await db.$transaction(async (tx) => {
+    const created = await tx.payment.create({
+      data: {
+        clientId: data.clientId,
+        invoiceId: data.invoiceId ?? null,
+        amount: data.amount,
+        method: data.method,
+        reference: data.reference,
+        notes: data.notes,
+        receivedAt: data.receivedAt ? new Date(data.receivedAt) : new Date(),
+        recordedById: user.userId,
+      },
+    })
 
-  // Invoice fully paid → status PAID (only for non-void invoices)
-  if (invoice && ['DRAFT', 'SENT', 'OVERDUE'].includes(invoice.status)) {
-    const paid = await db.payment.aggregate({ where: { invoiceId: invoice.id }, _sum: { amount: true } })
-    const paidSum = (paid._sum.amount ?? 0)
-    if (paidSum >= invoice.amount - 0.005) {
-      await db.invoice.update({ where: { id: invoice.id }, data: { status: 'PAID', paidAt: new Date() } })
+    // Only transition issued (SENT/OVERDUE) invoices to PAID when fully settled
+    if (invoice && ['SENT', 'OVERDUE'].includes(invoice.status)) {
+      const paid = await tx.payment.aggregate({ where: { invoiceId: invoice.id }, _sum: { amount: true } })
+      const paidSum = paid._sum.amount ?? 0
+      if (paidSum >= invoice.amount - 0.005) {
+        await tx.invoice.update({ where: { id: invoice.id }, data: { status: 'PAID', paidAt: new Date() } })
+      }
     }
-  }
+    return created
+  })
 
   await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'PAYMENT_RECORDED', 'Payment', payment.id, `Recorded payment of ${data.amount} for ${client.name}${invoice ? ` (invoice ${invoice.number})` : ''}`)
   return json({ payment }, 201)

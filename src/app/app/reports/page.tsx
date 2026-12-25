@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { BarChart3, AlertTriangle } from 'lucide-react'
 import { useMe } from '@/components/app-shell'
+import { PIPELINE_STAGE_LABELS } from '@/lib/constants'
 
 interface Report {
   serviceFilter: string
@@ -25,11 +26,11 @@ interface Report {
   teamWorkload: Record<string, number>
 }
 
-const STAGES = ['PLANNED', 'SCHEDULED', 'SHOT', 'FOOTAGE_READY', 'EDITING', 'INTERNAL_REVIEW', 'CLIENT_REVIEW', 'APPROVED', 'DELIVERED']
+const STAGES = Object.keys(PIPELINE_STAGE_LABELS).filter(s => s !== 'CANCELLED')
 
 export default function ReportsPage() {
   const { me } = useMe()
-  const isFounder = me ? (me.roles ?? [me.role]).includes('OWNER') : false
+  const isFounder = me ? (me.roles ?? [me.role]).some(r => r === 'OWNER' || r === 'AGENCY_ADMIN') : false
   const [data, setData] = useState<Report | null>(null)
   const [filter, setFilter] = useState('ALL')
   const [error, setError] = useState<string | null>(null)
