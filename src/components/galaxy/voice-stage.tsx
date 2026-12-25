@@ -56,7 +56,7 @@ export function VoiceStage({
   const [participants, setParticipants] = useState<VoiceParticipant[]>([])
   const [muted, setMuted] = useState(false)
   const [deafened, setDeafened] = useState(false)
-  const [videoOn, setVideoOn] = useState(channelKind === 'VIDEO')
+  const [videoOn, setVideoOn] = useState(false)
   const [screenSharing, setScreenSharing] = useState(false)
   const [preset, setPreset] = useState<ScreenPreset>('1080p60')
   const [focusedId, setFocusedId] = useState<string | null>(null)
@@ -69,7 +69,7 @@ export function VoiceStage({
   const localVideoEl = useRef<HTMLVideoElement | null>(null)
   const localScreenEl = useRef<HTMLVideoElement | null>(null)
   const peersRef = useRef<Map<string, RTCPeerConnection>>(new Map())
-  const stateRef = useRef({ muted: false, deafened: false, videoOn: channelKind === 'VIDEO', screenSharing: false })
+  const stateRef = useRef({ muted: false, deafened: false, videoOn: false, screenSharing: false })
   const stageRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -219,8 +219,11 @@ export function VoiceStage({
           if (!alive) { cam.getTracks().forEach(t => t.stop()); return }
           localVideoRef.current = cam
           if (localVideoEl.current) localVideoEl.current.srcObject = cam
+          setVideoOn(true)
+          stateRef.current = { ...stateRef.current, videoOn: true }
         } catch {
           setVideoOn(false)
+          stateRef.current = { ...stateRef.current, videoOn: false }
         }
       }
       if (alive) await syncServerState('join').catch(() => {})
