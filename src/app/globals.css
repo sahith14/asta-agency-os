@@ -1218,6 +1218,19 @@
   outline-offset: 2px;
 }
 
+/* ── Hide page scrollbar on the public website while preserving scrolling ─── */
+html:has(.site-scope),
+body:has(.site-scope) {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html:has(.site-scope)::-webkit-scrollbar,
+body:has(.site-scope)::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 /* ── Reduced motion — kill every ULTRA loop ───────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .site-scope .site-mono .ultra-marquee-track,
