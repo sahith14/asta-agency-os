@@ -31,6 +31,7 @@ export function EnquiryForm() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [service, setService] = useState<string>('')
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const [contactMethod, setContactMethod] = useState<'EMAIL' | 'PHONE' | 'NO_PREFERENCE'>('NO_PREFERENCE')
   const [consent, setConsent] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', phone: '', companyName: '', message: '' })
@@ -50,13 +51,17 @@ export function EnquiryForm() {
     if (qsService && (site.contact.services as readonly string[]).includes(qsService)) {
       setService(qsService)
     }
+    const qsItem = params.get('item')
+    if (qsItem) setSelectedItemId(qsItem)
     fetch('/api/pricing')
       .then(r => (r.ok ? r.json() : null))
       .then(d => { if (d?.catalog) setCatalog(d.catalog) })
       .catch(() => {})
   }, [setMarket])
 
-  const referenceItem = service ? findReferenceItemForEnquiryService(catalog, service) : null
+  const referenceItem = selectedItemId
+    ? catalog.categories.flatMap(c => c.items).find(i => i.id === selectedItemId && i.published && i.available) ?? (service ? findReferenceItemForEnquiryService(catalog, service) : null)
+    : service ? findReferenceItemForEnquiryService(catalog, service) : null
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm(f => ({ ...f, [key]: value }))
@@ -200,7 +205,7 @@ export function EnquiryForm() {
           <Label htmlFor="ef-service">Interested service *</Label>
           <MarketSelector variant="dark" showSuggestion={false} />
         </div>
-        <Select value={service} onValueChange={v => { setService(v); setFieldErrors(e => ({ ...e, service: '' })) }}>
+        <Select value={service} onValueChange={v => { setService(v); setSelectedItemId(null); setFieldErrors(e => ({ ...e, service: '' })) }}>
           <SelectTrigger id="ef-service" aria-invalid={!!fieldErrors.service} className="w-full">
             <SelectValue placeholder="Choose a service…" />
           </SelectTrigger>

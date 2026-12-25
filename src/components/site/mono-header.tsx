@@ -91,7 +91,7 @@ export function MonoHeader() {
         className={cn(
           'site-mono fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-500',
           scrolled || open
-            ? 'border-b border-white/10 bg-black/55 backdrop-blur-md'
+            ? 'border-b border-white/10 bg-black/90 backdrop-blur-md'
             : 'border-b border-transparent bg-transparent'
         )}
       >

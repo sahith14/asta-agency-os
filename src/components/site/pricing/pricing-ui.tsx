@@ -175,8 +175,9 @@ export function PricingDisclaimer({
   )
 }
 
-export function enquireHref(service: string, market: MarketCode): string {
+export function enquireHref(service: string, market: MarketCode, itemId?: string): string {
   const qs = new URLSearchParams({ service, market })
+  if (itemId) qs.set('item', itemId)
   return `/contact?${qs.toString()}`
 }
 
@@ -275,7 +276,7 @@ export function PricingCatalogView({ catalog }: { catalog: PricingCatalog }) {
                       <StartingFromAmount item={item} market={market} variant="light" align="right" />
                       {item.available && (
                         <Link
-                          href={enquireHref(item.enquiryService, market)}
+                          href={enquireHref(item.enquiryService, market, item.id)}
                           className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 border border-black bg-white px-5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-black transition-colors hover:bg-black hover:text-white"
                         >
                           Discuss your project
@@ -351,7 +352,7 @@ export function CategoryStartingPrices({
                 <StartingFromAmount item={item} market={market} variant={variant} align="right" />
                 {item.available && (
                   <Link
-                    href={enquireHref(item.enquiryService, market)}
+                    href={enquireHref(item.enquiryService, market, item.id)}
                     className={cn(
                       'inline-flex min-h-10 shrink-0 items-center justify-center gap-2 border px-4 text-[0.68rem] font-semibold uppercase tracking-[0.14em] transition-colors',
                       isLight
