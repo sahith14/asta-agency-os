@@ -15,7 +15,7 @@ import { CurrencyToggle } from '@/components/currency-toggle'
 import {
   LayoutDashboard, Users, UserCircle, Briefcase, Clapperboard, Package, Film, CalendarDays,
   ListChecks, Wallet, BarChart3, Bell, Settings, Search, Menu, LogOut, ScrollText,
-  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox, Tag, FileText,
+  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox, Tag, FileText, Sparkles,
 } from 'lucide-react'
 
 export interface Me {
@@ -45,6 +45,7 @@ const NAV: Array<{ section: string; items: Array<{ href: string; label: string; 
     section: 'General',
     items: [
       { href: '/app', label: 'Overview', icon: LayoutDashboard, roles: [ALL] },
+      { href: '/app/galaxy', label: "ASTA's Galaxy", icon: Sparkles, roles: [ALL] },
       { href: '/app/enquiries', label: 'Enquiries', icon: Inbox, roles: ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER'] },
       { href: '/app/proposals', label: 'Proposals', icon: FileText, roles: ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER'] },
       { href: '/app/clients', label: 'Clients', icon: Users, roles: [...MANAGERS, 'FINANCE_MANAGER', 'SUPPORT_FINANCE', 'ACCOUNTANT', 'CONTENT_MANAGER', 'CREATIVE_DIRECTOR'] },
@@ -100,6 +101,8 @@ function NavLinks({ sections, pathname, onNavigate }: {
   pathname: string
   onNavigate?: () => void
 }) {
+  const isFullBleed = pathname.startsWith('/app/galaxy')
+
   return (
     <nav aria-label="Main navigation" className="flex flex-col gap-4 px-3 py-4">
       {sections.map(({ section, items }) => (
@@ -110,7 +113,9 @@ function NavLinks({ sections, pathname, onNavigate }: {
               const active = item.href === '/app' || item.href === '/app/video'
                 ? pathname === item.href
                 : pathname === item.href || pathname.startsWith(item.href + '/')
-              return (
+              const isFullBleed = pathname.startsWith('/app/galaxy')
+
+  return (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -166,7 +171,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       api<{ results: SearchResult[] }>(`/api/search?q=${encodeURIComponent(q)}`)
         .then(d => setResults(d.results)).catch(() => setResults([]))
     }, 250)
-    return () => clearTimeout(t)
+    const isFullBleed = pathname.startsWith('/app/galaxy')
+
+  return () => clearTimeout(t)
   }, [search])
 
   const logout = useCallback(async () => {
@@ -184,7 +191,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [loading, me, router, pathname])
 
   if (loading) {
-    return (
+    const isFullBleed = pathname.startsWith('/app/galaxy')
+
+  return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
@@ -192,7 +201,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
   if (!me) {
     // Redirect handled by the effect above; show spinner until navigation completes
-    return (
+    const isFullBleed = pathname.startsWith('/app/galaxy')
+
+  return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
@@ -205,6 +216,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   })).filter(s => s.items.length > 0)
 
 
+
+  const isFullBleed = pathname.startsWith('/app/galaxy')
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -293,13 +306,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </ScrollArea>
         </aside>
         <main className="flex-1 min-w-0">
-          <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">{children}</div>
+          {isFullBleed ? (
+            <div className="h-[calc(100vh-3.5rem)] overflow-hidden">{children}</div>
+          ) : (
+            <div className="mx-auto max-w-7xl px-4 py-6 lg:px-6">{children}</div>
+          )}
         </main>
       </div>
 
-      <footer className="border-t py-3 px-4 text-center text-xs text-muted-foreground mt-auto">
-        AgencyOS — unified website & video production operations
-      </footer>
+      {!isFullBleed && (
+        <footer className="border-t py-3 px-4 text-center text-xs text-muted-foreground mt-auto">
+          AgencyOS — unified website & video production operations
+        </footer>
+      )}
     </div>
   )
 }

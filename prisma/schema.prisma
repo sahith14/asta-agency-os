@@ -1085,3 +1085,129 @@ model ProposalItem {
 
   @@index([proposalId])
 }
+
+// ─────────────────────────────────────────────────────────────
+// ASTA'S GALAXY — Discord-like servers, channels, DMs & WebRTC
+// ─────────────────────────────────────────────────────────────
+
+model GalaxyServer {
+  id          String          @id @default(cuid())
+  name        String
+  description String?
+  icon        String?
+  inviteCode  String          @unique
+  isPublic    Boolean         @default(true)
+  isDefault   Boolean         @default(false)
+  createdById String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  members  GalaxyMember[]
+  channels GalaxyChannel[]
+
+  @@index([isDefault])
+}
+
+model GalaxyMember {
+  id         String       @id @default(cuid())
+  serverId   String
+  employeeId String
+  nickname   String?
+  joinedAt   DateTime     @default(now())
+
+  server GalaxyServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, employeeId])
+  @@index([employeeId])
+}
+
+model GalaxyChannel {
+  id        String                   @id @default(cuid())
+  serverId  String?
+  name      String
+  topic     String?
+  kind      String                   @default("TEXT") // TEXT | VOICE | VIDEO | DM
+  dmKey     String?                  @unique // sorted "<idA>:<idB>" for 1:1 DMs
+  sortOrder Int                      @default(0)
+  createdAt DateTime                 @default(now())
+
+  server       GalaxyServer?            @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  messages     GalaxyMessage[]
+  participants GalaxyVoiceParticipant[]
+
+  @@index([serverId, sortOrder])
+  @@index([kind])
+}
+
+model GalaxyMessage {
+  id             String           @id @default(cuid())
+  channelId      String
+  authorId       String
+  authorName     String
+  authorRole     String
+  body           String
+  replyToId      String?
+  attachmentUrl  String?
+  attachmentName String?
+  pinned         Boolean          @default(false)
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime         @default(now())
+
+  channel   GalaxyChannel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  reactions GalaxyReaction[]
+
+  @@index([channelId, createdAt])
+  @@index([channelId, pinned])
+}
+
+model GalaxyReaction {
+  id         String        @id @default(cuid())
+  messageId  String
+  employeeId String
+  emoji      String
+  createdAt  DateTime      @default(now())
+
+  message GalaxyMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, employeeId, emoji])
+  @@index([messageId])
+}
+
+model GalaxyPresence {
+  employeeId   String   @id
+  status       String   @default("ONLINE") // ONLINE | AWAY | DND
+  customStatus String?
+  lastSeenAt   DateTime @default(now())
+}
+
+model GalaxyVoiceParticipant {
+  id              String        @id @default(cuid())
+  channelId       String
+  employeeId      String
+  employeeName    String
+  employeeRole    String
+  muted           Boolean       @default(false)
+  deafened        Boolean       @default(false)
+  videoOn         Boolean       @default(false)
+  screenSharing   Boolean       @default(false)
+  joinedAt        DateTime      @default(now())
+  lastHeartbeatAt DateTime      @default(now())
+
+  channel GalaxyChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, employeeId])
+  @@index([channelId, lastHeartbeatAt])
+}
+
+model GalaxySignal {
+  id        String   @id @default(cuid())
+  channelId String
+  fromId    String
+  toId      String
+  kind      String   // offer | answer | ice
+  payload   String
+  createdAt DateTime @default(now())
+
+  @@index([channelId, toId, createdAt])
+}
