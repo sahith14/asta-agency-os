@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, FormEvent } from 'react'
 import { api, fmtDate } from '@/lib/client'
 import { useMe } from '@/components/app-shell'
-import { ROLE_LABELS, EMPLOYEE_ROLES, DEPARTMENT_LIST, ROLE_DEPARTMENTS } from '@/lib/constants'
+import { ROLE_LABELS, CORE_ROLES, DEPARTMENT_LIST, ROLE_DEPARTMENTS } from '@/lib/constants'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -234,7 +234,7 @@ function AddEmployeeDialog({ employees, onCreated, onReveal }: { employees: Empl
     }
   }
 
-  const extraOptions = EMPLOYEE_ROLES
+  const extraOptions = CORE_ROLES
     .filter(r => r !== form.role)
     .filter(r => !roleFilter || (ROLE_LABELS[r] ?? r).toLowerCase().includes(roleFilter.toLowerCase()))
 
@@ -258,7 +258,7 @@ function AddEmployeeDialog({ employees, onCreated, onReveal }: { employees: Empl
                   <Label>Primary role</Label>
                   <Select value={form.role} onValueChange={setRole}>
                     <SelectTrigger aria-label="Primary role"><SelectValue /></SelectTrigger>
-                    <SelectContent className="max-h-64">{EMPLOYEE_ROLES.map(r => <SelectItem key={r} value={r}>{ROLE_LABELS[r] ?? r}</SelectItem>)}</SelectContent>
+                    <SelectContent className="max-h-64">{CORE_ROLES.map(r => <SelectItem key={r} value={r}>{ROLE_LABELS[r] ?? r}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1.5"><Label htmlFor="t-title">Job title</Label><Input id="t-title" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} maxLength={120} placeholder="Optional" /></div>
@@ -331,10 +331,11 @@ export default function TeamPage() {
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [showInactive, setShowInactive] = useState(false)
+  const [showAllRoles, setShowAllRoles] = useState(false)
   const [departmentFilter, setDepartmentFilter] = useState<string>('all')
 
   const [editTarget, setEditTarget] = useState<EmployeeRow | null>(null)
-  const [editForm, setEditForm] = useState({ name: '', email: '', role: 'VIDEO_EDITOR', title: '', phone: '' })
+  const [editForm, setEditForm] = useState({ name: '', email: '', role: 'VIDEO_EDITOR', extraRoles: [] as string[], title: '', phone: '' })
   const [saving, setSaving] = useState(false)
   const [deactivateTarget, setDeactivateTarget] = useState<EmployeeRow | null>(null)
   const [passwordReveal, setPasswordReveal] = useState<{ name: string; password: string } | null>(null)
@@ -365,6 +366,7 @@ export default function TeamPage() {
       name: s.name,
       email: s.email,
       role: s.role,
+      extraRoles: s.roles.filter(r => r !== s.role),
       title: s.title ?? '',
       phone: s.phone ?? '',
     })
@@ -383,6 +385,7 @@ export default function TeamPage() {
         name: editForm.name.trim(),
         email: editForm.email.trim(),
         role: editForm.role,
+        extraRoles: editForm.extraRoles.filter(r => r !== editForm.role),
         title: editForm.title.trim() || undefined,
         phone: editForm.phone.trim() || undefined,
       } })
@@ -420,13 +423,19 @@ export default function TeamPage() {
 
   if (error) return <Alert variant="destructive"><AlertTitle>Failed to load</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>
 
+  const visibleEmployees = (() => {
+    if (!employees) return null
+    if (showAllRoles) return employees
+    return employees.filter(e => e.roles.some(r => (CORE_ROLES as readonly string[]).includes(r)))
+  })()
+
   // Department sections in canonical order, "Unassigned" trailing.
   const departmentSections = (() => {
-    if (!employees) return []
+    if (!visibleEmployees) return []
     const sections = DEPARTMENT_LIST
-      .map(department => ({ department, members: employees.filter(e => e.department === department) }))
+      .map(department => ({ department, members: visibleEmployees.filter(e => e.department === department) }))
       .filter(s => s.members.length > 0)
-    const unassigned = employees.filter(e => !e.department)
+    const unassigned = visibleEmployees.filter(e => !e.department)
     if (unassigned.length > 0) sections.push({ department: 'Unassigned', members: unassigned })
     return sections
   })()
@@ -444,7 +453,10 @@ export default function TeamPage() {
           <h1 className="text-2xl font-bold">Team</h1>
           <p className="text-muted-foreground text-sm">The agency directory — departments, roles and live workload.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={() => setShowAllRoles(v => !v)} aria-pressed={showAllRoles}>
+            <Users className="h-4 w-4 mr-1" />{showAllRoles ? 'Core 5 roles only' : 'Show legacy roles'}
+          </Button>
           {isOwner && (
             <Button variant="outline" onClick={() => setShowInactive(v => !v)} aria-pressed={showInactive}>
               <EyeOff className="h-4 w-4 mr-1" />{showInactive ? 'Hide deactivated' : 'Show deactivated'}
@@ -467,7 +479,7 @@ export default function TeamPage() {
             onClick={() => setDepartmentFilter('all')}
             className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${departmentFilter === 'all' ? 'bg-neutral-900 text-white border-neutral-900' : 'hover:border-neutral-400'}`}
           >
-            All · {employees.length}
+            All · {visibleEmployees?.length ?? 0}
           </button>
           {departmentSections.map(s => (
             <button
@@ -529,13 +541,43 @@ export default function TeamPage() {
               <p className="text-xs text-muted-foreground">Changing the email revokes their active sessions — they sign in with the new address.</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Role</Label>
-                <Select value={editForm.role} onValueChange={v => setEditForm(f => ({ ...f, role: v }))}>
+              <div className="space-y-1.5"><Label>Primary role</Label>
+                <Select value={editForm.role} onValueChange={v => setEditForm(f => ({ ...f, role: v, extraRoles: f.extraRoles.filter(r => r !== v) }))}>
                   <SelectTrigger aria-label="Role"><SelectValue /></SelectTrigger>
-                  <SelectContent>{EMPLOYEE_ROLES.map(r => <SelectItem key={r} value={r}>{ROLE_LABELS[r]}</SelectItem>)}</SelectContent>
+                  <SelectContent>
+                    {Array.from(new Set([...CORE_ROLES, editForm.role])).map(r => (
+                      <SelectItem key={r} value={r}>{ROLE_LABELS[r] ?? r}</SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5"><Label htmlFor="te-title">Job title</Label><Input id="te-title" value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} maxLength={120} /></div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex items-baseline justify-between">
+                <Label>Extra roles (multi-role)</Label>
+                <span className="text-xs text-muted-foreground">{editForm.extraRoles.length} selected</span>
+              </div>
+              <div className="rounded-md border p-2 space-y-1">
+                {Array.from(new Set([...CORE_ROLES, ...editForm.extraRoles]))
+                  .filter(r => r !== editForm.role)
+                  .map(r => (
+                    <label key={r} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-neutral-50" htmlFor={`edit-extra-${r}`}>
+                      <Checkbox
+                        id={`edit-extra-${r}`}
+                        checked={editForm.extraRoles.includes(r)}
+                        onCheckedChange={() => setEditForm(f => ({
+                          ...f,
+                          extraRoles: f.extraRoles.includes(r)
+                            ? f.extraRoles.filter(x => x !== r)
+                            : [...f.extraRoles, r],
+                        }))}
+                      />
+                      <span>{ROLE_LABELS[r] ?? r}</span>
+                    </label>
+                  ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Assign multiple roles (e.g. Editor + Videographer) to the same person.</p>
             </div>
             <div className="space-y-1.5"><Label htmlFor="te-phone">Phone</Label><Input id="te-phone" value={editForm.phone} onChange={e => setEditForm(f => ({ ...f, phone: e.target.value }))} maxLength={60} /></div>
             <DialogFooter>

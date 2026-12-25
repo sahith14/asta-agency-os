@@ -254,7 +254,7 @@ export default function LoginPage() {
                         <SelectLabel>{g.group}</SelectLabel>
                         {g.items.map(i => (
                           <SelectItem key={i.email} value={i.email}>
-                            {i.role.replaceAll('_', ' ')} — {i.name}
+                            {i.role} — {i.name}
                           </SelectItem>
                         ))}
                       </SelectGroup>

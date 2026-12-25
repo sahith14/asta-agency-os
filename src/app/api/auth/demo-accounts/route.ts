@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { SESSION_COOKIE, createSession, audit, json, jsonError } from '@/lib/auth'
+import { CORE_ROLES, ROLE_LABELS } from '@/lib/constants'
 import { isSecureRequest } from '@/lib/upload-security'
 
 /**
@@ -39,23 +40,20 @@ export async function GET(req: NextRequest) {
   }
 
   const employees = await db.employee.findMany({
-    where: { isActive: true },
+    where: { isActive: true, role: { in: CORE_ROLES as unknown as never[] } },
     select: { id: true, name: true, email: true, role: true, department: true },
-    orderBy: [{ department: 'asc' }, { createdAt: 'asc' }],
+    orderBy: { createdAt: 'asc' },
   })
 
-  const grouped = new Map<string, Array<{ email: string; name: string; role: string }>>()
-  for (const e of employees) {
-    if (!isDemoEmail(e.email)) continue
-    const group = e.department || 'Other'
-    const list = grouped.get(group) ?? []
-    list.push({ email: e.email, name: e.name, role: e.role })
-    grouped.set(group, list)
-  }
+  const order = new Map<string, number>(CORE_ROLES.map((r, i) => [r, i]))
+  const items = employees
+    .filter(e => isDemoEmail(e.email))
+    .sort((a, b) => (order.get(a.role) ?? 99) - (order.get(b.role) ?? 99))
+    .map(e => ({ email: e.email, name: e.name, role: ROLE_LABELS[e.role] ?? e.role }))
 
   return json({
     enabled: true,
-    groups: [...grouped.entries()].map(([group, items]) => ({ group, items })),
+    groups: items.length > 0 ? [{ group: 'Roles', items }] : [],
   })
 }
 

@@ -67,8 +67,21 @@ export const EMPLOYEE_ROLES: Role[] = [
 
 export const ALL_ROLES: Role[] = [...EMPLOYEE_ROLES]
 
+/**
+ * Active simplified role set shown in UI pickers, the Team workspace default
+ * view, and the local dev quick sign-in switcher. All legacy roles remain
+ * defined above so existing database records and RBAC rules stay intact.
+ */
+export const CORE_ROLES: Role[] = [
+  ROLES.OWNER,
+  ROLES.VIDEO_EDITOR,
+  ROLES.VIDEOGRAPHER,
+  ROLES.SCRIPTWRITER,
+  ROLES.SOCIAL_MEDIA_MANAGER,
+]
+
 export const ROLE_LABELS: Record<string, string> = {
-  OWNER: 'Founder / Super Admin',
+  OWNER: 'Founder',
   OPERATIONS_MANAGER: 'Operations Manager',
   AGENCY_ADMIN: 'Agency Administrator',
   ACCOUNT_MANAGER: 'Account Manager',
@@ -80,7 +93,7 @@ export const ROLE_LABELS: Record<string, string> = {
   CONTENT_MANAGER: 'Content Manager',
   CONTENT_STRATEGIST: 'Content Strategist',
   LEAD_SCRIPTWRITER: 'Lead Scriptwriter',
-  SCRIPTWRITER: 'Scriptwriter',
+  SCRIPTWRITER: 'Content Writer',
   COPYWRITER: 'Copywriter',
   DOP: 'Director of Photography',
   PHOTOGRAPHER: 'Photographer',
@@ -91,7 +104,7 @@ export const ROLE_LABELS: Record<string, string> = {
   PRODUCTION_ASSISTANT: 'Production Assistant',
   POST_SUPERVISOR: 'Post-production Supervisor',
   LEAD_VIDEO_EDITOR: 'Lead Video Editor',
-  VIDEO_EDITOR: 'Video Editor',
+  VIDEO_EDITOR: 'Editor',
   ASSISTANT_VIDEO_EDITOR: 'Assistant Video Editor',
   MOTION_GRAPHICS_ARTIST: 'Motion Graphics Artist',
   COLOUR_GRADING_ARTIST: 'Colour Grading Artist',
