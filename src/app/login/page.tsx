@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AuthBackdrop } from '@/components/auth/auth-backdrop'
 import { api, setStoredToken } from '@/lib/client'
@@ -37,6 +38,8 @@ export default function LoginPage() {
   const [forgotDone, setForgotDone] = useState(false)
   const [forgotError, setForgotError] = useState<string | null>(null)
   const [googleReady, setGoogleReady] = useState<boolean | null>(null)
+  const [demoGroups, setDemoGroups] = useState<Array<{ group: string; items: Array<{ email: string; name: string; role: string }> }>>([])
+  const [selectedDemo, setSelectedDemo] = useState('')
   const signedInRef = useRef(false)
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Deep-link return: middleware appends ?from=<path> when redirecting an
@@ -72,6 +75,10 @@ export default function LoginPage() {
       .then(r => r.json())
       .then(d => { if (!cancelled) setGoogleReady(Boolean(d?.configured)) })
       .catch(() => { if (!cancelled) setGoogleReady(false) })
+    fetch('/api/auth/demo-accounts')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (!cancelled && d?.enabled && Array.isArray(d.groups)) setDemoGroups(d.groups) })
+      .catch(() => {})
     return () => { cancelled = true }
   }, [])
 
@@ -140,6 +147,34 @@ export default function LoginPage() {
     signIn(email, password)
   }
 
+  async function onDemoSignIn(demoEmail: string) {
+    if (!demoEmail) return
+    setError(null)
+    setLoading(true)
+    try {
+      const res = await fetch('/api/auth/demo-accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: demoEmail }),
+        credentials: 'same-origin',
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Demo sign-in failed')
+      if (typeof data.sessionToken === 'string') setStoredToken(data.sessionToken)
+      signedInRef.current = true
+      const destination = redirectToRef.current ?? '/app'
+      router.push(destination)
+      router.refresh()
+      if (navTimerRef.current) clearTimeout(navTimerRef.current)
+      navTimerRef.current = setTimeout(() => {
+        if (window.location.pathname.startsWith('/login')) window.location.assign(destination)
+      }, 1200)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Demo sign-in failed')
+      setLoading(false)
+    }
+  }
+
   async function submitForgot(e: FormEvent) {
     e.preventDefault()
     setForgotBusy(true); setForgotError(null)
@@ -203,6 +238,41 @@ export default function LoginPage() {
                 {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Sign in
               </Button>
             </form>
+
+            {demoGroups.length > 0 && (
+              <div className="mt-5 rounded-lg border border-dashed border-border bg-muted/30 p-3 space-y-2.5">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Local dev quick sign-in
+                </p>
+                <Select value={selectedDemo} onValueChange={v => { setSelectedDemo(v); setEmail(v); setError(null) }}>
+                  <SelectTrigger className="w-full" aria-label="Select local dev role">
+                    <SelectValue placeholder="Choose a role…" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {demoGroups.map(g => (
+                      <SelectGroup key={g.group}>
+                        <SelectLabel>{g.group}</SelectLabel>
+                        {g.items.map(i => (
+                          <SelectItem key={i.email} value={i.email}>
+                            {i.role.replaceAll('_', ' ')} — {i.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  disabled={loading || !selectedDemo}
+                  onClick={() => onDemoSignIn(selectedDemo)}
+                >
+                  {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Sign in as selected role
+                </Button>
+              </div>
+            )}
 
             {/* ── Google sign-in — full navigation to the OAuth start route ── */}
             <div className="mt-4 flex items-center gap-3" aria-hidden="true">
