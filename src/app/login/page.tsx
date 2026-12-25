@@ -36,6 +36,7 @@ export default function LoginPage() {
   const [forgotBusy, setForgotBusy] = useState(false)
   const [forgotDone, setForgotDone] = useState(false)
   const [forgotError, setForgotError] = useState<string | null>(null)
+  const [googleReady, setGoogleReady] = useState<boolean | null>(null)
   const signedInRef = useRef(false)
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Deep-link return: middleware appends ?from=<path> when redirecting an
@@ -63,6 +64,15 @@ export default function LoginPage() {
     if (params.get('changed')) {
       setNotice('Password updated. Please sign in with your new password.')
     }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/auth/google?status=1')
+      .then(r => r.json())
+      .then(d => { if (!cancelled) setGoogleReady(Boolean(d?.configured)) })
+      .catch(() => { if (!cancelled) setGoogleReady(false) })
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
@@ -200,16 +210,19 @@ export default function LoginPage() {
               <span className="text-[11px] uppercase tracking-wide text-muted-foreground">or</span>
               <div className="h-px flex-1 bg-border" />
             </div>
-            <Button asChild variant="outline" className="mt-3 min-h-[44px] w-full">
-              {/* New tab: Google's consent screen refuses to render inside the
-                  preview iframe (X-Frame-Options) — the OAuth dance needs a
-                  top-level window. The callback lands back on this host with
-                  the session cookie, so the flow completes in that tab. */}
-              <a href="/api/auth/google" target="_blank" rel="noopener" aria-label="Continue with Google">
-                <span className="mr-2 inline-flex"><GoogleMark /></span>
-                Continue with Google
-              </a>
-            </Button>
+            {googleReady === false ? (
+              <div className="mt-3 rounded-md border border-dashed border-border px-3 py-2.5 text-center text-xs text-muted-foreground">
+                Google sign-in is not configured yet — add <code className="font-mono">GOOGLE_CLIENT_ID</code> and <code className="font-mono">GOOGLE_CLIENT_SECRET</code> to <code className="font-mono">.env</code> and restart the server.
+              </div>
+            ) : (
+              <Button asChild variant="outline" className="mt-3 min-h-[44px] w-full">
+                {/* New tab only when embedded; direct navigation otherwise so session cookie lands in the same window. */}
+                <a href="/api/auth/google" aria-label="Continue with Google">
+                  <span className="mr-2 inline-flex"><GoogleMark /></span>
+                  Continue with Google
+                </a>
+              </Button>
+            )}
             <p className="mt-4 text-center text-sm text-muted-foreground">
               Access is granted by the agency — accounts are created by the Founder.
             </p>

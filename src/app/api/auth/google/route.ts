@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateToken } from '@/lib/auth'
 import { buildGoogleAuthUrl, googleConfigured, googleRedirectUri, GOOGLE_STATE_COOKIE, GOOGLE_STATE_TTL_MS } from '@/lib/google-auth'
+import { publicOrigin } from '@/lib/public-origin'
+import { isSecureRequest } from '@/lib/upload-security'
 
 /**
  * GET /api/auth/google            — start the Google OAuth flow (browser navigation).
@@ -14,7 +16,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (!googleConfigured()) {
-    return NextResponse.redirect(new URL('/login?google=not_configured', req.nextUrl.origin))
+    return NextResponse.redirect(new URL('/login?google=not_configured', publicOrigin(req)))
   }
 
   const state = generateToken()
@@ -27,6 +29,7 @@ export async function GET(req: NextRequest) {
   res.cookies.set(GOOGLE_STATE_COOKIE, state, {
     httpOnly: true,
     sameSite: 'lax',
+    secure: isSecureRequest(req),
     path: '/',
     maxAge: GOOGLE_STATE_TTL_MS / 1000,
   })
