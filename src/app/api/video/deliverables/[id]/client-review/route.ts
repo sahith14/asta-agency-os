@@ -10,12 +10,8 @@ import type { DeliverableStatus } from '@prisma/client'
  * POST /api/video/deliverables/[id]/client-review
  *
  * Client feedback & approval — recorded on the client's behalf.
- *
- * There is no client portal: the Project Manager (or an authorised account /
- * client manager) collects the client's decision externally and records it
- * here. The recording is audited as an employee action, timestamped comments
- * are attached to the video version, and APPROVED / REVISION_REQUESTED
- * decisions run the same pipeline transitions the portal used to trigger.
+ * Validates the transition BEFORE mutating version status, respects explicit
+ * versionNumber, and locks the approved version on VideoDeliverable.
  */
 const REVIEWER_ROLES = [
   'OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER',
@@ -43,45 +39,26 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const deliverable = await db.videoDeliverable.findUnique({
     where: { id },
     include: {
-      versions: { orderBy: { versionNumber: 'desc' }, take: 1 },
+      versions: { orderBy: { versionNumber: 'desc' } },
       project: { select: { id: true, name: true, managerId: true, client: { select: { name: true } } } },
     },
   })
   if (!deliverable) return jsonError('Deliverable not found', 404)
 
-  const version = deliverable.versions[0]
-  if (!version && data.decision !== 'COMMENT') return jsonError('This video has no versions to review yet', 400)
-
-  // Record the timestamped feedback on the version thread, clearly marked as
-  // client feedback recorded by the employee.
-  if (version && (data.comment || data.decision !== 'COMMENT')) {
-    const body = data.decision === 'APPROVED'
-      ? (data.comment?.trim() || 'Client approved this version.')
-      : data.decision === 'REVISION_REQUESTED'
-        ? (data.comment?.trim() || 'Client requested changes.')
-        : (data.comment?.trim() || '')
-    if (body) {
-      await db.versionComment.create({
-        data: {
-          versionId: version.id,
-          authorType: 'EMPLOYEE',
-          authorId: user.userId,
-          authorName: user.name,
-          timecode: data.timecode ?? null,
-          body,
-          onBehalfOfClient: true,
-          recordedByName: data.clientContact?.trim() || deliverable.project.client.name,
-        },
-      })
-    }
+  const version = data.versionNumber
+    ? deliverable.versions.find(v => v.versionNumber === data.versionNumber)
+    : deliverable.versions[0]
+  if (data.versionNumber && !version) {
+    return jsonError(`Version v${data.versionNumber} not found for this deliverable`, 404)
+  }
+  if (!version && data.decision !== 'COMMENT') {
+    return jsonError('This video has no versions to review yet', 400)
   }
 
   const label = `Video ${String(deliverable.number).padStart(2, '0')} — ${deliverable.title}`
+  const clientLabel = data.clientContact?.trim() || deliverable.project.client.name
 
   if (data.decision === 'APPROVED') {
-    if (version) {
-      await db.videoVersion.update({ where: { id: version.id }, data: { reviewStatus: 'APPROVED' } })
-    }
     if (deliverable.status === 'CLIENT_REVIEW') {
       const result = await runTransition({
         deliverableId: id,
@@ -91,15 +68,56 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       })
       if (!result.ok) return jsonError(result.error, result.status)
     }
+
+    const now = new Date()
+    if (version) {
+      await db.$transaction([
+        db.videoVersion.update({
+          where: { id: version.id },
+          data: { reviewStatus: 'APPROVED', approvedAt: now, clientFeedback: data.comment?.trim() || null },
+        }),
+        db.videoDeliverable.update({
+          where: { id },
+          data: {
+            lockedAt: now,
+            lockedVersionId: version.id,
+            lockedReason: `Client approved v${version.versionNumber} (${clientLabel})`,
+          },
+        }),
+        ...(data.comment?.trim()
+          ? [db.versionComment.create({
+              data: {
+                versionId: version.id,
+                authorType: 'EMPLOYEE',
+                authorId: user.userId,
+                authorName: user.name,
+                timecode: data.timecode ?? null,
+                body: data.comment.trim(),
+                onBehalfOfClient: true,
+                recordedByName: clientLabel,
+              },
+            })]
+          : [db.versionComment.create({
+              data: {
+                versionId: version.id,
+                authorType: 'EMPLOYEE',
+                authorId: user.userId,
+                authorName: user.name,
+                timecode: data.timecode ?? null,
+                body: 'Client approved this version.',
+                onBehalfOfClient: true,
+                recordedByName: clientLabel,
+              },
+            })]),
+      ])
+    }
+
     await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'CLIENT_FEEDBACK_RECORDED', 'VideoDeliverable', id,
-      `Client approval recorded on behalf of ${data.clientContact?.trim() || deliverable.project.client.name} — ${label}`)
-    return json({ ok: true, decision: 'APPROVED' })
+      `Client approval recorded on behalf of ${clientLabel} — ${label} (locked v${version?.versionNumber ?? '?'})`)
+    return json({ ok: true, decision: 'APPROVED', lockedVersionId: version?.id ?? null })
   }
 
   if (data.decision === 'REVISION_REQUESTED') {
-    if (version) {
-      await db.videoVersion.update({ where: { id: version.id }, data: { reviewStatus: 'CLIENT_REJECTED' } })
-    }
     if (deliverable.status === 'CLIENT_REVIEW') {
       const result = await runTransition({
         deliverableId: id,
@@ -109,13 +127,49 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       })
       if (!result.ok) return jsonError(result.error, result.status)
     }
+
+    if (version) {
+      await db.$transaction([
+        db.videoVersion.update({
+          where: { id: version.id },
+          data: { reviewStatus: 'CLIENT_REJECTED', clientFeedback: data.comment?.trim() || null },
+        }),
+        db.versionComment.create({
+          data: {
+            versionId: version.id,
+            authorType: 'EMPLOYEE',
+            authorId: user.userId,
+            authorName: user.name,
+            timecode: data.timecode ?? null,
+            body: data.comment?.trim() || 'Client requested changes.',
+            onBehalfOfClient: true,
+            recordedByName: clientLabel,
+          },
+        }),
+      ])
+    }
+
     await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'CLIENT_FEEDBACK_RECORDED', 'VideoDeliverable', id,
-      `Client revision request recorded on behalf of ${data.clientContact?.trim() || deliverable.project.client.name} — ${label}`)
+      `Client revision request recorded on behalf of ${clientLabel} — ${label}`)
     return json({ ok: true, decision: 'REVISION_REQUESTED' })
   }
 
   // COMMENT only — no stage change
+  if (version && data.comment?.trim()) {
+    await db.versionComment.create({
+      data: {
+        versionId: version.id,
+        authorType: 'EMPLOYEE',
+        authorId: user.userId,
+        authorName: user.name,
+        timecode: data.timecode ?? null,
+        body: data.comment.trim(),
+        onBehalfOfClient: true,
+        recordedByName: clientLabel,
+      },
+    })
+  }
   await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'CLIENT_FEEDBACK_RECORDED', 'VideoDeliverable', id,
-    `Client comment recorded on behalf of ${data.clientContact?.trim() || deliverable.project.client.name} — ${label}`)
+    `Client comment recorded on behalf of ${clientLabel} — ${label}`)
   return json({ ok: true, decision: 'COMMENT' })
 }

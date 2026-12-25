@@ -505,7 +505,7 @@ function CreatePlanDialog({ open, onOpenChange, onCreated }: { open: boolean; on
 export default function VideoProjectsPage() {
   const { me } = useMe()
   const canManageProjects = me ? anyRoleCan(me.roles && me.roles.length ? me.roles : [me.role], 'projects.manage') : false
-  const isFounder = me ? (me.roles ?? [me.role]).includes('OWNER') : false
+  const isFounder = me ? (me.roles ?? [me.role]).some(r => r === 'OWNER' || r === 'AGENCY_ADMIN') : false
   const [projects, setProjects] = useState<ProjectRow[] | null>(null)
   const [team, setTeam] = useState<Employee[]>([])
   const [stageRows, setStageRows] = useState<Array<{ projectId: string; status: string }> | null>(null)

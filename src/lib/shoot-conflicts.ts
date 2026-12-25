@@ -36,6 +36,7 @@ export async function detectConflicts(input: { date: Date; startTime: string; en
       where: {
         itemId: { in: input.equipmentItemIds },
         ...(input.excludeSessionId ? { sessionId: { not: input.excludeSessionId } } : {}),
+        session: { status: { in: ['PLANNED', 'SCHEDULED'] } },
         startAt: { lte: dayEnd },
         endAt: { gte: dayStart },
       },

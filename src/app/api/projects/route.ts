@@ -202,7 +202,7 @@ export async function POST(req: NextRequest) {
   const team = [data.video?.contentManagerId, data.video?.leadDopId, data.video?.leadEditorId, data.video?.socialManagerId].filter(Boolean) as string[]
   for (const memberId of team) {
     if (memberId !== user.userId) {
-      await notify('EMPLOYEE', memberId, 'PROJECT_TEAM_ASSIGNED', `You are on the production team for ${project.name}`, undefined, `/app/video/projects/${project.id}`)
+      await notify('EMPLOYEE', memberId, 'PROJECT_TEAM_ASSIGNED', `You are on the production team for ${project.name}`, undefined, `/app/projects/${project.id}`)
     }
   }
   return json({ project }, 201)

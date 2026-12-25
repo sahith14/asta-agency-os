@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Loader2, ShieldCheck } from 'lucide-react'
+import { setStoredToken } from '@/lib/client'
 
 export function ChangePasswordForm() {
   const router = useRouter()
@@ -40,9 +41,9 @@ export function ChangePasswordForm() {
         setError(data.error ?? 'Could not change password')
         return
       }
-      // Session persists; route to the right home
-      const me = await fetch('/api/auth/me').then((r) => r.json())
-      router.push('/app')
+      // Password change intentionally revokes all sessions; clear token and redirect to sign-in
+      setStoredToken(null)
+      router.replace('/login?changed=1')
       router.refresh()
     } catch {
       setError('Network error — please try again')

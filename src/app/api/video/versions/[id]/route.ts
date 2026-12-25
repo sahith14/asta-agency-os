@@ -138,10 +138,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     await tx.videoVersion.update({
       where: { id },
       data: {
-        reviewStatus: approved ? 'APPROVED' : 'INTERNAL_REJECTED',
+        reviewStatus: approved ? 'PENDING_CLIENT' : 'INTERNAL_REJECTED',
         internalReviewerId: user.userId,
         internalFeedback: reason,
-        approvedAt: approved ? new Date() : null,
+        approvedAt: null,
       },
     })
   })

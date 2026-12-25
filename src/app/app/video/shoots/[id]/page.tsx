@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Loader2, ArrowLeft, CalendarDays, Printer, CheckCircle2, XCircle, MapPin } from 'lucide-react'
@@ -103,7 +104,7 @@ export default function ShootDetailPage() {
                       <div className="space-y-1.5"><Label htmlFor="att">Attendance notes</Label><Textarea id="att" name="attendance" rows={2} /></div>
                       <div className="space-y-1.5"><Label htmlFor="comp">Completion notes</Label><Textarea id="comp" name="completion" rows={2} /></div>
                       <div className="space-y-1.5"><Label htmlFor="inc">Incidents / blockers</Label><Textarea id="inc" name="incident" rows={2} /></div>
-                      <div className="space-y-1.5"><Label htmlFor="ac">Actual cost ({currencySymbol()})</Label><Textarea id="ac" name="actualCost" rows={1} className="h-9" /></div>
+                      <div className="space-y-1.5"><Label htmlFor="ac">Actual cost ({currencySymbol()})</Label><Input id="ac" name="actualCost" type="number" min={0} step="0.01" placeholder="0.00" /></div>
                       <DialogFooter><Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Mark completed</Button></DialogFooter>
                     </form>
                   </DialogContent>
@@ -113,7 +114,7 @@ export default function ShootDetailPage() {
                   <DialogContent>
                     <DialogHeader><DialogTitle>Cancel shoot</DialogTitle></DialogHeader>
                     <form onSubmit={cancel} className="space-y-4">
-                      <div className="space-y-1.5"><Label htmlFor="reason">Reason (required — client and crew are notified)</Label><Textarea id="reason" name="reason" rows={3} required maxLength={2000} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="reason">Reason (required — assigned crew are notified)</Label><Textarea id="reason" name="reason" rows={3} required maxLength={2000} /></div>
                       <DialogFooter><Button type="submit" variant="destructive" disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Cancel shoot</Button></DialogFooter>
                     </form>
                   </DialogContent>

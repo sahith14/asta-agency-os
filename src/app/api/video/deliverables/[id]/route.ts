@@ -127,7 +127,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   })
 
   await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'DELIVERABLE_UPDATED', 'VideoDeliverable', id, `Updated deliverable ${updated.title} (${updated.reference})`)
-  // Assignment notifications for every crew member newly set here
+  // Only notify newly assigned crew (skip unchanged)
   const assignmentLabels: Record<string, string> = {
     editorId: 'editor', writerId: 'writer', dopId: 'DOP', photographerId: 'photographer',
     videographerId: 'videographer', qcReviewerId: 'QC reviewer', socialManagerId: 'social media manager',

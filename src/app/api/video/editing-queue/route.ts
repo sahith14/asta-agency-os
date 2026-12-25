@@ -18,6 +18,9 @@ export async function GET(req: NextRequest) {
     : { OR: [{ editorId: user.userId }, { dopId: user.userId }, { videographerId: user.userId }] }
 
   const ACTIVE = ['FOOTAGE_READY', 'EDITING_QUEUE', 'EDITING', 'INTERNAL_REVIEW', 'EDITING_CORRECTIONS'] as const
+  if (status && !(ACTIVE as readonly string[]).includes(status)) {
+    return json({ error: `Invalid editing-queue status: ${status}` }, 400)
+  }
   const statusFilter = status
     ? { status: status as (typeof ACTIVE)[number] }
     : { status: { in: ACTIVE as unknown as (typeof ACTIVE)[number][] } }

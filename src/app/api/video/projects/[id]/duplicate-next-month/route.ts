@@ -142,12 +142,12 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   // Notify the new month's team (self-actions are skipped by notify dedup logic
   // only for identical events — check actor explicitly like the projects POST)
   if (source.managerId && source.managerId !== user.userId) {
-    await notify('EMPLOYEE', source.managerId, 'PROJECT_ASSIGNED', `You are the project manager for ${created.project.name}`, undefined, `/app/video/projects/${created.project.id}`)
+    await notify('EMPLOYEE', source.managerId, 'PROJECT_ASSIGNED', `You are the project manager for ${created.project.name}`, undefined, `/app/projects/${created.project.id}`)
   }
   const team = [vp.contentManagerId, vp.leadDopId, vp.leadEditorId, vp.socialManagerId].filter(Boolean) as string[]
   for (const memberId of team) {
     if (memberId !== user.userId) {
-      await notify('EMPLOYEE', memberId, 'PROJECT_TEAM_ASSIGNED', `You are on the production team for ${created.project.name}`, undefined, `/app/video/projects/${created.project.id}`)
+      await notify('EMPLOYEE', memberId, 'PROJECT_TEAM_ASSIGNED', `You are on the production team for ${created.project.name}`, undefined, `/app/projects/${created.project.id}`)
     }
   }
 

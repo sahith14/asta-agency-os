@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Loader2, Plus, ArrowLeft, Film, ListChecks, CalendarDays, Wallet, PackageCheck, FolderOpen, Trash2 } from 'lucide-react'
+import { Loader2, Plus, ArrowLeft, Film, ListChecks, CalendarDays, Wallet, PackageCheck, FolderOpen, Trash2, Pencil } from 'lucide-react'
 import { anyRoleCan } from '@/lib/rbac-shared'
 import { useMe } from '@/components/app-shell'
 import {
@@ -54,10 +54,13 @@ export default function ProjectDetailPage() {
   const canManage = me ? anyRoleCan(me?.roles?.length ? me.roles : [me.role], 'projects.manage') : false
   // Money visibility — founder only: budget, expenses, invoices and scope price
   // impacts never render for any other role (the API nulls them too).
-  const isFounder = me ? (me.roles ?? [me.role]).includes('OWNER') : false
+  const isFounder = me ? (me.roles ?? [me.role]).some(r => r === 'OWNER' || r === 'AGENCY_ADMIN') : false
   const [data, setData] = useState<Detail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [team, setTeam] = useState<Array<{ id: string; name: string; role: string }>>([])
+  const [editOpen, setEditOpen] = useState(false)
+  const [editSaving, setEditSaving] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
 
   const load = useCallback(() => {
     api<{ project: Detail }>(`/api/projects/${id}`).then(d => setData(d.project)).catch(e => setError(e.message))
@@ -98,6 +101,111 @@ export default function ProjectDetailPage() {
           <div className="flex items-center gap-2">
             <PriorityBadge priority={data.priority} />
             <StatusBadge status={data.status} />
+            {canManage && (
+              <Dialog open={editOpen} onOpenChange={o => { setEditOpen(o); if (o) setEditError(null) }}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm"><Pencil className="h-4 w-4 mr-1.5" />Edit project</Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Edit project</DialogTitle>
+                    <DialogDescription>{data.reference} — update name, status, dates, brief or manager.</DialogDescription>
+                  </DialogHeader>
+                  <form
+                    className="space-y-4"
+                    onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+                      e.preventDefault()
+                      const fd = new FormData(e.currentTarget)
+                      setEditSaving(true); setEditError(null)
+                      try {
+                        const startDate = String(fd.get('startDate') ?? '')
+                        const targetDate = String(fd.get('targetDate') ?? '')
+                        const managerId = String(fd.get('managerId') ?? 'none')
+                        const agreedPrice = String(fd.get('agreedPrice') ?? '')
+                        const budgetVal = String(fd.get('budget') ?? '')
+                        await api(`/api/projects/${data.id}`, {
+                          method: 'PATCH',
+                          body: {
+                            name: String(fd.get('name') ?? data.name).trim(),
+                            status: String(fd.get('status') ?? data.status),
+                            priority: String(fd.get('priority') ?? data.priority),
+                            managerId: managerId === 'none' ? null : managerId,
+                            startDate: startDate ? new Date(startDate + 'T09:00:00').toISOString() : null,
+                            targetDate: targetDate ? new Date(targetDate + 'T09:00:00').toISOString() : null,
+                            brief: String(fd.get('brief') ?? ''),
+                            notes: String(fd.get('notes') ?? ''),
+                            ...(isFounder ? {
+                              agreedPrice: agreedPrice ? parseFloat(agreedPrice) : null,
+                              budget: budgetVal ? parseFloat(budgetVal) : null,
+                            } : {}),
+                          },
+                        })
+                        setEditOpen(false)
+                        load()
+                      } catch (err) {
+                        setEditError(err instanceof Error ? err.message : 'Failed to update project')
+                      } finally {
+                        setEditSaving(false)
+                      }
+                    }}
+                  >
+                    {editError && <Alert variant="destructive"><AlertDescription>{editError}</AlertDescription></Alert>}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="proj-edit-name">Project name</Label>
+                      <Input id="proj-edit-name" name="name" required maxLength={160} defaultValue={data.name} />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label>Status</Label>
+                        <Select name="status" defaultValue={data.status}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {['DISCOVERY', 'IN_PROGRESS', 'REVIEW', 'COMPLETED', 'ON_HOLD', 'CANCELLED'].map(s => (
+                              <SelectItem key={s} value={s}>{s.replaceAll('_', ' ')}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Priority</Label>
+                        <Select name="priority" defaultValue={data.priority}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {['LOW', 'MEDIUM', 'HIGH', 'URGENT'].map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Project manager</Label>
+                      <Select name="managerId" defaultValue={data.managerId ?? 'none'}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">Unassigned</SelectItem>
+                          {team.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5"><Label htmlFor="proj-edit-start">Start date</Label><Input id="proj-edit-start" name="startDate" type="date" defaultValue={data.startDate ? data.startDate.slice(0, 10) : ''} /></div>
+                      <div className="space-y-1.5"><Label htmlFor="proj-edit-target">Target date</Label><Input id="proj-edit-target" name="targetDate" type="date" defaultValue={data.targetDate ? data.targetDate.slice(0, 10) : ''} /></div>
+                    </div>
+                    {isFounder && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5"><Label htmlFor="proj-edit-budget">Budget ({currencySymbol()})</Label><Input id="proj-edit-budget" name="budget" type="number" min={0} step="0.01" defaultValue={data.budget ?? ''} /></div>
+                        <div className="space-y-1.5"><Label htmlFor="proj-edit-price">Agreed price ({currencySymbol()})</Label><Input id="proj-edit-price" name="agreedPrice" type="number" min={0} step="0.01" defaultValue={data.agreedPrice ?? ''} /></div>
+                      </div>
+                    )}
+                    <div className="space-y-1.5"><Label htmlFor="proj-edit-brief">Brief</Label><Textarea id="proj-edit-brief" name="brief" rows={3} maxLength={8000} defaultValue={data.brief ?? ''} /></div>
+                    <div className="space-y-1.5"><Label htmlFor="proj-edit-notes">Notes</Label><Textarea id="proj-edit-notes" name="notes" rows={2} maxLength={4000} defaultValue={data.notes ?? ''} /></div>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Cancel</Button>
+                      <Button type="submit" disabled={editSaving}>{editSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save changes</Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            )}
             {canManage && <DeleteProjectButton projectId={data.id} name={data.name} onDeleted={() => router.push(isVideo ? '/app/video/projects' : '/app/projects')} />}
           </div>
         </div>

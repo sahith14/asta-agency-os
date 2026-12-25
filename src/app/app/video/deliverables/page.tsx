@@ -349,13 +349,20 @@ function VideoRow({ r, canEditRow, canDelete, isManager, onSaved }: {
 
 export default function DeliverablesPage() {
   const { me } = useMe()
-  const canDelete = me ? ['OWNER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'].includes(me.role) : false
-  const isManager = me ? ['OWNER', 'CLIENT_MANAGER', 'OPERATIONS_MANAGER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'CREATIVE_DIRECTOR', 'CONTENT_MANAGER'].includes(me.role) : false
+  const roles = me?.roles?.length ? me.roles : (me ? [me.role] : [])
+  const canDelete = roles.some(r => ['OWNER', 'OPERATIONS_MANAGER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'CREATIVE_DIRECTOR', 'CONTENT_MANAGER', 'POST_SUPERVISOR'].includes(r))
+  const isManager = canDelete
   const [rows, setRows] = useState<Row[] | null>(null)
   const [projects, setProjects] = useState<ProjectOption[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('all')
+  const [deepStatus, clearDeepStatus] = useDeepLinkParam('status')
+  const [pickedStatus, setPickedStatus] = useState('all')
+  const status = deepStatus ?? pickedStatus
+  const setStatus = (v: string) => {
+    clearDeepStatus()
+    setPickedStatus(v)
+  }
   // Explicit pick > deep link (?projectId= from the planner) > all plans
   const [deepProject, clearDeepProject] = useDeepLinkParam('projectId')
   const [pickedFilter, setPickedFilter] = useState('all')

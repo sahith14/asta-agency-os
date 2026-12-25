@@ -29,6 +29,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [forgotOpen, setForgotOpen] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
@@ -58,6 +59,9 @@ export default function LoginPage() {
     // Session-expired bounce (client.ts redirects here on a 401)
     if (params.get('expired')) {
       setError('Your session ended — please sign in again.')
+    }
+    if (params.get('changed')) {
+      setNotice('Password updated. Please sign in with your new password.')
     }
   }, [])
 
@@ -160,6 +164,11 @@ export default function LoginPage() {
             <CardDescription>Employee access — accounts are created by the agency</CardDescription>
           </CardHeader>
           <CardContent className="pt-2">
+            {notice && (
+              <Alert className="mb-4" role="status">
+                <AlertDescription>{notice}</AlertDescription>
+              </Alert>
+            )}
             {error && (
               <Alert variant="destructive" className="mb-4" role="alert">
                 <AlertDescription>{error}</AlertDescription>

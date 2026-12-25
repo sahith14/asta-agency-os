@@ -322,12 +322,13 @@ function ScheduleShootDialog({ presetProjectId, onDone }: { presetProjectId?: st
   const [projectId, setProjectId] = useState(presetProjectId ?? '')
   const [crew, setCrew] = useState<string[]>([])
   const [items, setItems] = useState<string[]>([])
+  const [selectedDeliverables, setSelectedDeliverables] = useState<string[]>([])
   const [managerId, setManagerId] = useState('none')
 
   useEffect(() => {
     if (!open) return
     api<{ projects: Array<{ id: string; name: string; reference: string }> }>('/api/projects?serviceType=VIDEO_PRODUCTION&pageSize=100').then(d => setProjects(d.projects)).catch(() => {})
-    api<{ employees: Array<{ id: string; name: string; role: string }> }>('/api/team?pageSize=100').then(d => setTeam(d.employees.filter(e => ['VIDEOGRAPHER', 'CLIENT_MANAGER', 'OWNER', 'CREATIVE_DIRECTOR'].includes(e.role)))).catch(() => {})
+    api<{ employees: Array<{ id: string; name: string; role: string }> }>('/api/team?pageSize=100').then(d => setTeam(d.employees)).catch(() => {})
     api<{ items: Array<{ id: string; name: string }> }>('/api/video/equipment').then(d => setEquipment(d.items)).catch(() => {})
   }, [open])
 
@@ -345,16 +346,20 @@ function ScheduleShootDialog({ presetProjectId, onDone }: { presetProjectId?: st
         callSheetNotes: String(fd.get('notes')) || undefined,
         managerId: managerId === 'none' ? undefined : managerId,
         videographerIds: crew, equipmentItemIds: items,
-        deliverableIds: fd.getAll('deliverable') as string[],
+        deliverableIds: selectedDeliverables,
       } })
-      setOpen(false); setCrew([]); setItems([]); setManagerId('none'); onDone()
-      if (res.conflicts.length) setConflicts(res.conflicts)
+      setCrew([]); setItems([]); setSelectedDeliverables([]); setManagerId('none'); onDone()
+      if (res.conflicts.length) {
+        setConflicts(res.conflicts)
+      } else {
+        setOpen(false)
+      }
     } catch (e2) {
       setErr(e2 instanceof Error ? e2.message : 'Failed to schedule shoot')
     } finally { setBusy(false) }
   }
 
-  const videographers = team.filter(t => t.role === 'VIDEOGRAPHER' || t.role === 'OWNER')
+  const videographers = team.filter(t => ['OWNER', 'DOP', 'PHOTOGRAPHER', 'VIDEOGRAPHER', 'CAMERA_OPERATOR', 'ASSISTANT_CAMERA', 'LIGHTING_TECHNICIAN', 'PRODUCTION_ASSISTANT'].includes(t.role))
   const selectedProject = projects.find(p => p.id === projectId)
 
   return (
@@ -394,7 +399,7 @@ function ScheduleShootDialog({ presetProjectId, onDone }: { presetProjectId?: st
                 <SelectTrigger aria-label="Shoot manager"><SelectValue placeholder="Unassigned" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Unassigned</SelectItem>
-                  {team.filter(t => ['OWNER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR', 'VIDEOGRAPHER'].includes(t.role)).map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+                  {team.filter(t => ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'PRODUCTION_COORDINATOR', 'CREATIVE_DIRECTOR', 'DOP', 'VIDEOGRAPHER'].includes(t.role)).map(m => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -413,7 +418,7 @@ function ScheduleShootDialog({ presetProjectId, onDone }: { presetProjectId?: st
             </div>
           )}
           {selectedProject && (
-            <ProjectDeliverables projectId={projectId} />
+            <ProjectDeliverables projectId={projectId} selected={selectedDeliverables} onChange={setSelectedDeliverables} />
           )}
           {equipment.length > 0 && (
             <div className="space-y-1.5">
@@ -439,13 +444,13 @@ function ScheduleShootDialog({ presetProjectId, onDone }: { presetProjectId?: st
   )
 }
 
-function ProjectDeliverables({ projectId }: { projectId: string }) {
+function ProjectDeliverables({ projectId, selected, onChange }: { projectId: string; selected: string[]; onChange: (ids: string[]) => void }) {
   const [deliverables, setDeliverables] = useState<Array<{ id: string; title: string; status: string }>>([])
   useEffect(() => {
     if (!projectId) return
     api<{ project: { deliverables: Array<{ id: string; title: string; status: string }> } }>(`/api/projects/${projectId}`)
-      .then(d => setDeliverables(d.project.deliverables.filter(x => ['PLANNED', 'SCHEDULED'].includes(x.status))))
-      .catch(() => {})
+      .then(d => setDeliverables(d.project.deliverables.filter(x => ['IDEA', 'WRITING', 'CONTENT_REVIEW', 'CONTENT_APPROVED', 'READY_PRODUCTION', 'SHOOT_SCHEDULED'].includes(x.status))))
+      .catch(() => setDeliverables([]))
   }, [projectId])
   if (deliverables.length === 0) return null
   return (
@@ -454,7 +459,10 @@ function ProjectDeliverables({ projectId }: { projectId: string }) {
       <div className="space-y-1.5 max-h-32 overflow-y-auto border rounded-md p-3">
         {deliverables.map(dl => (
           <label key={dl.id} className="flex items-center gap-2 text-sm">
-            <Checkbox name="deliverable" value={dl.id} />
+            <Checkbox
+              checked={selected.includes(dl.id)}
+              onCheckedChange={c => onChange(c ? [...selected, dl.id] : selected.filter(x => x !== dl.id))}
+            />
             {dl.title} <StatusBadge status={dl.status} className="text-[10px] px-1 py-0" />
           </label>
         ))}

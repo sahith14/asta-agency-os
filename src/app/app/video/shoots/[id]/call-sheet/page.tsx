@@ -43,7 +43,7 @@ export default function CallSheetPage() {
   return (
     <div className="min-h-screen bg-white text-black">
       <div className="max-w-3xl mx-auto p-8 print:p-0">
-        <div className="hidden print:hidden mb-6 flex gap-2">
+        <div className="print:hidden mb-6 flex gap-2">
           <Button onClick={() => window.print()}><Printer className="h-4 w-4 mr-1.5" />Print</Button>
           <Button variant="outline" asChild><Link href={`/app/video/shoots/${id}`}><ArrowLeft className="h-4 w-4 mr-1" />Back to shoot</Link></Button>
         </div>
@@ -79,7 +79,7 @@ export default function CallSheetPage() {
           <h2 className="font-bold uppercase text-xs tracking-wider mb-2">Crew</h2>
           <table className="w-full text-sm border-collapse">
             <tbody>
-              {sheet.manager && <tr className="border-b"><td className="py-1.5 pr-4 font-semibold">{sheet.manager.name}</td><td className="text-muted">Shoot Manager</td></tr>}
+              {sheet.manager && <tr className="border-b"><td className="py-1.5 pr-4 font-semibold">{sheet.manager.name}</td><td className="text-neutral-600">Shoot Manager</td></tr>}
               {sheet.assignments.filter(a => a.crewRole !== 'MANAGER').map(a => (
                 <tr key={a.employee.name + a.crewRole} className="border-b">
                   <td className="py-1.5 pr-4 font-semibold">{a.employee.name}{a.employee.phone ? <span className="font-normal"> · {a.employee.phone}</span> : null}</td>
@@ -100,7 +100,7 @@ export default function CallSheetPage() {
                   const b = d.briefVersions?.[0]
                   if (b) {
                     const content = JSON.parse(b.content) as Record<string, string>
-                    briefNote = [content.keyMessage, content.hook].filter(Boolean).join(' — ')
+                    briefNote = [content.keyMessage || content.concept || content.objective, content.hook].filter(Boolean).join(' — ')
                   }
                 } catch { /* brief note optional */ }
                 return (

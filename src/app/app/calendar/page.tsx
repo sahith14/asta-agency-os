@@ -41,6 +41,7 @@ export default function CalendarPage() {
   const [shoots, setShoots] = useState<Shoot[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
   const [clients, setClients] = useState<Array<{ id: string; name: string }>>([])
   const [projects, setProjects] = useState<Array<{ id: string; name: string }>>([])
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -81,6 +82,7 @@ export default function CalendarPage() {
         location: String(fd.get('location')) || undefined,
       } })
       setBusy(false)
+      setCreateOpen(false)
       toast({ title: 'Meeting scheduled', description: String(fd.get('title')) })
       load()
     } catch (err) {
@@ -146,7 +148,7 @@ export default function CalendarPage() {
 
   const events = [
     ...((meetings ?? []).map(m => ({ kind: 'meeting' as const, id: m.id, title: m.title, when: m.startAt, where: m.location, sub: m.client?.name ?? m.project?.name ?? '', meeting: m }))),
-    ...(shoots.map(s => ({ kind: 'shoot' as const, id: s.id, title: s.title, when: `${new Date(s.date).toDateString()}T${s.startTime}`, where: null, sub: s.project.name, meeting: null as Meeting | null }))),
+    ...(shoots.map(s => ({ kind: 'shoot' as const, id: s.id, title: s.title, when: `${s.date.slice(0, 10)}T${s.startTime || '09:00'}:00`, where: null, sub: s.project.name, meeting: null as Meeting | null }))),
   ].sort((a, b) => new Date(a.when).getTime() - new Date(b.when).getTime())
 
   return (
@@ -156,7 +158,7 @@ export default function CalendarPage() {
           <h1 className="text-2xl font-bold flex items-center gap-2"><CalendarDays className="h-6 w-6 text-primary" /> Calendar</h1>
           <p className="text-muted-foreground text-sm">Meetings and shoots in one view.</p>
         </div>
-        <Dialog>
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" />Schedule meeting</Button></DialogTrigger>
           <DialogContent>
             <DialogHeader><DialogTitle>Schedule meeting</DialogTitle></DialogHeader>

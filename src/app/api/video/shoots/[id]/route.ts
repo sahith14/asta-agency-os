@@ -100,10 +100,13 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         ...(rescheduled ? { status: 'SCHEDULED' as const } : {}),
       },
     })
-    if (data.videographerIds || data.assistantIds) {
-      await tx.shootAssignment.deleteMany({ where: { sessionId: id, crewRole: { in: ['VIDEOGRAPHER', 'ASSISTANT'] } } })
-      for (const empId of data.videographerIds ?? []) await tx.shootAssignment.create({ data: { sessionId: id, employeeId: empId, crewRole: 'VIDEOGRAPHER' } })
-      for (const empId of data.assistantIds ?? []) await tx.shootAssignment.create({ data: { sessionId: id, employeeId: empId, crewRole: 'ASSISTANT' } })
+    if (data.videographerIds !== undefined) {
+      await tx.shootAssignment.deleteMany({ where: { sessionId: id, crewRole: 'VIDEOGRAPHER' } })
+      for (const empId of data.videographerIds) await tx.shootAssignment.create({ data: { sessionId: id, employeeId: empId, crewRole: 'VIDEOGRAPHER' } })
+    }
+    if (data.assistantIds !== undefined) {
+      await tx.shootAssignment.deleteMany({ where: { sessionId: id, crewRole: 'ASSISTANT' } })
+      for (const empId of data.assistantIds) await tx.shootAssignment.create({ data: { sessionId: id, employeeId: empId, crewRole: 'ASSISTANT' } })
     }
     if (data.deliverableIds) {
       await tx.shootDeliverable.deleteMany({ where: { sessionId: id } })
@@ -129,8 +132,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 
   if (rescheduled) {
     const assignments = await db.shootAssignment.findMany({ where: { sessionId: id }, select: { employeeId: true } })
+    const newDateLabel = (data.date ? new Date(data.date) : shoot.date).toISOString().slice(0, 10)
     for (const a of assignments) {
-      if (a.employeeId !== user.userId) await notify('EMPLOYEE', a.employeeId, 'SHOOT_RESCHEDULED', `Shoot rescheduled: ${shoot.title}`, `New time: ${shoot.date.toISOString().slice(0, 10)} ${data.startTime ?? shoot.startTime}`, `/app/video/shoots/${id}`)
+      if (a.employeeId !== user.userId) await notify('EMPLOYEE', a.employeeId, 'SHOOT_RESCHEDULED', `Shoot rescheduled: ${shoot.title}`, `New time: ${newDateLabel} ${data.startTime ?? shoot.startTime}`, `/app/video/shoots/${id}`)
     }
     const project = await db.project.findUnique({ where: { id: shoot.projectId }, select: { clientId: true } })
     if (project) {

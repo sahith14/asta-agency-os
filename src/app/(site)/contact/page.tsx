@@ -90,7 +90,7 @@ export default function ContactPage() {
                   </p>
                 )}
                 <p className="border-t border-white/10 px-5 py-4 text-xs leading-relaxed text-white/45">
-                  Existing client or team member? Use the{' '}
+                  Team member? Use the{' '}
                   <a href="/login" className="underline transition-colors hover:text-white">
                     login page
                   </a>{' '}

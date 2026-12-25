@@ -2,10 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireStaff, audit, json, jsonError } from '@/lib/auth'
-import { parseBody } from '@/lib/rbac'
-
-// Roles mirror the collection route's POST guard (media asset registration)
-const MEDIA_ROLES = ['OWNER', 'CLIENT_MANAGER', 'VIDEOGRAPHER', 'VIDEO_EDITOR', 'CREATIVE_DIRECTOR']
+import { can, parseBody } from '@/lib/rbac'
 
 const updateSchema = z.object({
   title: z.string().min(1).max(160).optional(),
@@ -17,7 +14,7 @@ const updateSchema = z.object({
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireStaff(req)
   if (error) return error
-  if (!MEDIA_ROLES.includes(user.role)) return jsonError('You do not have permission to update media assets', 403)
+  if (!can(user, 'media.upload')) return jsonError('You do not have permission to update media assets', 403)
   const { id } = await ctx.params
   const { data, error: vErr } = await parseBody(req, updateSchema)
   if (vErr) return vErr
@@ -41,7 +38,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireStaff(req)
   if (error) return error
-  if (!MEDIA_ROLES.includes(user.role)) return jsonError('You do not have permission to delete media assets', 403)
+  if (!can(user, 'media.upload')) return jsonError('You do not have permission to delete media assets', 403)
   const { id } = await ctx.params
   const asset = await db.mediaAsset.findUnique({ where: { id } })
   if (!asset) return jsonError('Media asset not found', 404)

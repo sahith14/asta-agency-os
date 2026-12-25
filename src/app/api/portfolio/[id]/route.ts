@@ -23,7 +23,7 @@ const updateSchema = portfolioUpdateSchema
 
 /** Update a portfolio item (publish/feature toggles, edits). */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { user, error } = await requireRole(req, ['OWNER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
+  const { user, error } = await requireRole(req, ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
   if (error) return error
   const { id } = await params
 
@@ -57,7 +57,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 /** Delete a portfolio item. */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { user, error } = await requireRole(req, ['OWNER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
+  const { user, error } = await requireRole(req, ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
   if (error) return error
   const { id } = await params
 
@@ -80,7 +80,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const { error } = await requireRole(req, ['OWNER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
+  const { error } = await requireRole(req, ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
   if (error) return error
   const { id } = await params
   const item = await db.portfolioItem.findUnique({ where: { id } })
