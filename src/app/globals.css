@@ -1,0 +1,1229 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-display: var(--font-display);
+  --color-electric: var(--electric);
+  --color-accent-ink: var(--accent-ink);
+  --color-blush: var(--blush);
+  --color-champagne: var(--champagne);
+  --color-taupe: var(--taupe);
+  --color-ivory: var(--ivory);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Slim custom scrollbar for long lists (e.g. test-account panel) */
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 9999px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PUBLIC SITE IDENTITY — `.site-scope`  (Gallery & Oxblood)
+   ═══════════════════════════════════════════════════════════════════════════
+   Light editorial system for the public marketing site: warm ivory/chalk
+   paper, rich charcoal ink, deep oxblood accent, blush/champagne/taupe
+   secondary washes. Scoped so /app, /portal and /login keep their existing
+   light theme untouched.
+
+   Dark cinematic sections (hero monolith, work gallery, finale, footer)
+   add the `.night` class — it flips every semantic token inside that
+   section, so existing `bg-background` / `text-muted-foreground` markup
+   adapts automatically. `--electric` remains the accent token name for
+   historical reasons: it resolves to oxblood in light sections and to a
+   brighter ember burgundy inside `.night`.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  /* Art-director palette (site-wide defaults = light editorial values) */
+  --electric: oklch(0.46 0.128 22); /* deep oxblood — the signature accent */
+  --accent-ink: oklch(0.97 0.008 85); /* ivory text on oxblood fills */
+  --blush: oklch(0.925 0.028 25); /* muted blush wash */
+  --champagne: oklch(0.885 0.05 85); /* champagne highlight */
+  --taupe: oklch(0.83 0.024 74); /* warm taupe */
+  --ivory: oklch(0.94 0.012 82); /* ivory for text over dark scenes */
+}
+
+.site-scope {
+  --background: oklch(0.972 0.007 85); /* warm ivory chalk */
+  --foreground: oklch(0.245 0.014 55); /* rich warm charcoal */
+  --card: oklch(0.988 0.004 85); /* soft chalk card */
+  --card-foreground: oklch(0.245 0.014 55);
+  --popover: oklch(0.988 0.004 85);
+  --popover-foreground: oklch(0.245 0.014 55);
+  --primary: var(--electric);
+  --primary-foreground: var(--accent-ink);
+  --secondary: oklch(0.945 0.012 80); /* taupe wash */
+  --secondary-foreground: oklch(0.245 0.014 55);
+  --muted: oklch(0.945 0.01 82);
+  --muted-foreground: oklch(0.49 0.017 65); /* warm taupe-grey */
+  --accent: oklch(0.94 0.012 80);
+  --accent-foreground: oklch(0.245 0.014 55);
+  --border: oklch(0.885 0.012 78); /* delicate hairline */
+  --input: oklch(0.885 0.012 78);
+  --ring: var(--electric);
+
+  font-family: var(--font-body), "Geist", ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--background);
+  color: var(--foreground);
+  color-scheme: light;
+}
+
+/* ── Night — cinematic dark sections inside the light site ────────────── */
+.site-scope .night {
+  --background: oklch(0.16 0.012 45); /* warm near-black */
+  --foreground: oklch(0.94 0.012 82); /* ivory */
+  --card: oklch(0.2 0.012 45);
+  --card-foreground: oklch(0.94 0.012 82);
+  --popover: oklch(0.19 0.012 45);
+  --popover-foreground: oklch(0.94 0.012 82);
+  --primary: var(--electric);
+  --primary-foreground: var(--accent-ink);
+  --secondary: oklch(0.24 0.012 48);
+  --secondary-foreground: oklch(0.94 0.012 82);
+  --muted: oklch(0.23 0.01 50);
+  --muted-foreground: oklch(0.67 0.016 75);
+  --accent: oklch(0.24 0.012 48);
+  --accent-foreground: oklch(0.94 0.012 82);
+  --border: oklch(0.29 0.012 50);
+  --input: oklch(0.29 0.012 50);
+  --ring: var(--electric);
+
+  /* ember burgundy — brighter than oxblood so it stays legible on black */
+  --electric: oklch(0.69 0.13 27);
+  --accent-ink: oklch(0.15 0.012 45);
+}
+
+.site-scope h1,
+.site-scope h2,
+.site-scope h3 {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.site-scope ::selection {
+  background: var(--electric);
+  color: var(--accent-ink);
+}
+
+.site-scope *:focus-visible {
+  outline: 2px solid var(--electric);
+  outline-offset: 2px;
+}
+
+.site-scope .scrollbar-slim,
+.site-scope [role="dialog"] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* ── Cinematic & editorial helpers ────────────────────────────────────── */
+
+/* Mono-ish metadata styling (uses body font, spaced uppercase) */
+.site-scope .eyebrow {
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.6875rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Hairline metadata separators */
+.site-scope .hairline {
+  border-color: var(--border);
+}
+
+/* ── Slab buttons — tactile 3D keys ───────────────────────────────────────
+   A hard contrasting edge sits under the face like a physical keycap: hover
+   lifts the slab further off the page, pressing collapses it flat into the
+   surface. A glass specular highlight sells the extrusion. Colours adapt
+   automatically to light (oxblood edge) and night (ember edge) scopes.
+   Pair with .slab-soft for light-faced (outline/secondary) keys. */
+.site-scope .slab {
+  --slab-edge: color-mix(in oklab, var(--electric) 58%, black 42%);
+  --slab-glow: color-mix(in oklab, var(--electric) 46%, black 54%);
+  position: relative;
+  z-index: 0;
+  transform: translateY(0);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* the hard 3D edge the key rests on */
+.site-scope .slab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--slab-edge);
+  transform: translateY(4px);
+  box-shadow: 0 14px 26px -14px var(--slab-glow);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* glass specular face — sells the extrusion, keeps text readable */
+.site-scope .slab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.2) 0%, transparent 46%);
+}
+
+.site-scope .slab:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+.site-scope .slab:hover::before {
+  transform: translateY(6px);
+  box-shadow: 0 20px 30px -14px var(--slab-glow);
+}
+.site-scope .slab:active {
+  transform: translateY(3px);
+  filter: brightness(0.97);
+  transition-duration: 0.07s;
+}
+.site-scope .slab:active::before {
+  transform: translateY(1px);
+  box-shadow: 0 6px 12px -10px var(--slab-glow);
+  transition-duration: 0.07s;
+}
+.site-scope .slab:disabled,
+.site-scope .slab[aria-disabled="true"] {
+  transform: none;
+  filter: none;
+}
+.site-scope .slab:disabled::before {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+/* light-faced key — outline / secondary CTAs */
+.site-scope .slab-soft {
+  --slab-edge: color-mix(in oklab, var(--foreground) 26%, var(--card) 74%);
+  --slab-glow: color-mix(in oklab, var(--foreground) 30%, transparent);
+}
+
+/* arrow glide inside slab buttons (lucide arrow icons only) */
+.site-scope .slab svg[class*="lucide-arrow-"] {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site-scope .slab:hover svg[class*="lucide-arrow-"] {
+  transform: translateX(2px);
+}
+
+/* Chrome/silver gradient text for select display moments on night sections */
+.site-scope .chrome-text {
+  background: linear-gradient(
+    100deg,
+    oklch(0.92 0.004 85) 0%,
+    oklch(0.62 0.008 85) 28%,
+    oklch(0.96 0.003 85) 50%,
+    oklch(0.58 0.008 85) 72%,
+    oklch(0.9 0.005 85) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Oxblood gradient text for light display moments */
+.site-scope .oxblood-text {
+  background: linear-gradient(
+    100deg,
+    oklch(0.5 0.13 22) 0%,
+    oklch(0.38 0.11 25) 45%,
+    oklch(0.52 0.125 20) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Ghost outline numeral — oversized chapter numbers */
+.site-scope .ghost-num {
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in oklab, currentColor 26%, transparent);
+}
+
+/* Paper grain — used sparingly. Light scope: multiply; night: soft overlay */
+.site-scope .grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  mix-blend-mode: multiply;
+}
+
+.site-scope .night .grain::after,
+.site-scope .grain.night-grain::after {
+  mix-blend-mode: overlay;
+  opacity: 0.06;
+}
+
+/* Ambient light — soft atmospheric washes (attach to a relative section) */
+.site-scope .ambient-ivory {
+  background-image:
+    radial-gradient(42rem 30rem at 85% -10%, color-mix(in oklab, var(--champagne) 40%, transparent), transparent 70%),
+    radial-gradient(38rem 28rem at -12% 30%, color-mix(in oklab, var(--blush) 45%, transparent), transparent 72%);
+}
+
+.site-scope .ambient-taupe {
+  background-image:
+    radial-gradient(46rem 32rem at 12% -12%, color-mix(in oklab, var(--blush) 55%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 95% 40%, color-mix(in oklab, var(--taupe) 45%, transparent), transparent 72%);
+}
+
+.site-scope .night.ambient-night,
+.site-scope .ambient-night {
+  background-image:
+    radial-gradient(44rem 30rem at 88% -8%, color-mix(in oklab, oklch(0.45 0.09 27) 26%, transparent), transparent 72%),
+    radial-gradient(36rem 26rem at -10% 70%, color-mix(in oklab, oklch(0.4 0.06 60) 22%, transparent), transparent 70%);
+}
+
+/* Marquee strip */
+@keyframes site-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.site-scope .marquee-track {
+  animation: site-marquee 36s linear infinite;
+}
+
+/* Scroll-cue drip */
+@keyframes site-scrolldrip {
+  0% { transform: translateY(-100%); }
+  60% { transform: translateY(200%); }
+  100% { transform: translateY(200%); }
+}
+.site-scope .scroll-drip {
+  animation: site-scrolldrip 2.2s ease-in-out infinite;
+}
+
+/* Slow editorial drift for layered hero frames */
+@keyframes site-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0.0001deg); }
+  50% { transform: translate3d(0, -10px, 0) rotate(0.0001deg); }
+}
+.site-scope .drift {
+  animation: site-drift 9s ease-in-out infinite;
+}
+
+/* ── The Oxblood Ribbon — landing-only signature band ──────────────────
+   A full-bleed, slightly-rotated kinetic ticker pinned across the
+   ivory→night seam. Static composition lives here; the drift/skew scroll
+   reaction is driven from PulseRibbon's rAF loop (transform-only, paused
+   off-screen). The hard offset bottom edge echoes the slab-key language. */
+.site-scope .ribbon-band {
+  --ribbon-ink: oklch(0.97 0.008 85); /* ivory ink — tone-independent here */
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--electric) 90%, white 10%) 0%,
+    var(--electric) 42%,
+    color-mix(in oklab, var(--electric) 86%, black 14%) 100%
+  );
+  border-top: 1px solid color-mix(in oklab, var(--ribbon-ink) 24%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, black 38%, transparent);
+  box-shadow:
+    0 6px 0 -1px color-mix(in oklab, var(--electric) 52%, black 48%),
+    0 34px 54px -26px color-mix(in oklab, var(--electric) 60%, black 40%);
+}
+
+.site-scope .ribbon-face {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  color: var(--ribbon-ink);
+  text-shadow: 0 1px 0 color-mix(in oklab, black 22%, transparent);
+}
+
+.site-scope .ribbon-outline {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--ribbon-ink) 72%, transparent);
+}
+
+.site-scope .ribbon-gem {
+  background: var(--champagne);
+  box-shadow: 0 0 10px 1px color-mix(in oklab, var(--champagne) 60%, transparent);
+}
+
+.site-scope .ribbon-track {
+  will-change: transform;
+}
+
+/* Respect reduced-motion: kill decorative loops inside the site scope */
+@media (prefers-reduced-motion: reduce) {
+  .site-scope .marquee-track,
+  .site-scope .scroll-drip,
+  .site-scope .drift {
+    animation: none;
+  }
+  /* the ribbon's rAF loop never starts under reduced motion — this pins
+     the band static even if a transform was written before the flip */
+  .site-scope .ribbon-track {
+    transform: none !important;
+  }
+  /* slab keys keep their 3D shape but stop moving */
+  .site-scope .slab,
+  .site-scope .slab::before,
+  .site-scope .slab svg[class*="lucide-arrow-"] {
+    transition: none;
+  }
+  .site-scope .slab:hover,
+  .site-scope .slab:active {
+    transform: none;
+  }
+  .site-scope .slab:hover::before,
+  .site-scope .slab:active::before {
+    transform: translateY(4px);
+  }
+  .site-scope .slab:hover svg[class*="lucide-arrow-"] {
+    transform: none;
+  }
+  .site-scope *,
+  .site-scope *::before,
+  .site-scope *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   EDITORIAL GALLERY LIGHT — homepage additions (STYLE-1)
+   Additive helpers only: the legacy helpers above are untouched and remain
+   in use by the shared header/footer and the other public pages.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Serif editorial display — Fraunces via --font-serif (loaded in layout.tsx).
+   Italic / weights come from the variable font; apply `italic` / font-weight
+   utilities in JSX as needed. */
+.site-scope .font-serif-display {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+}
+
+/* Oxblood ticker band — full-bleed kinetic strip with ivory serif italics.
+   Pairs with .marquee-track (animation + reduced-motion kill are shared). */
+.site-scope .ticker-band {
+  --ticker-ink: oklch(0.97 0.008 85); /* ivory ink, tone-independent */
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--electric) 90%, white 10%) 0%,
+    var(--electric) 46%,
+    color-mix(in oklab, var(--electric) 90%, black 10%) 100%
+  );
+  color: var(--ticker-ink);
+  border-top: 1px solid color-mix(in oklab, var(--ticker-ink) 26%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, black 30%, transparent);
+  box-shadow: 0 24px 48px -32px color-mix(in oklab, var(--electric) 65%, black 35%);
+}
+
+/* Hairline gallery frame — chalk mat + hairline border + soft drop shadow
+   for editorial photography (hero collage, service row reveals). */
+.site-scope .img-frame {
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 0.5rem;
+  box-shadow: 0 30px 60px -38px color-mix(in oklab, var(--foreground) 45%, transparent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NEO-FUTURE / EMBER GLOW — homepage additions (STYLE-4)
+   Additive scope for the dark futuristic home reskin. The wrapper in
+   src/app/(site)/page.tsx carries `.site-future night`: `.night` (above)
+   flips every semantic token dark and brightens --electric to ember, while
+   `.site-future` scopes the extra HUD / glass / glow utilities below.
+   All other public pages never receive .site-future and are untouched.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Futuristic display face — Unbounded via --font-future (loaded in
+   layout.tsx). Declared after .site-scope h1-h3 so it wins at equal
+   specificity; other pages keep Syne / Fraunces. */
+.site-future h1,
+.site-future h2,
+.site-future h3 {
+  font-family: var(--font-future), var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.005em;
+}
+
+/* Helper for non-heading elements that should render in Unbounded */
+.site-future .font-future {
+  font-family: var(--font-future), var(--font-display), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Frosted glass panel — the reskin's core surface */
+.site-future .glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.055) 0%, rgb(255 255 255 / 0.028) 100%);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  transition:
+    border-color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Ember glow + border ignition on hover (pair with .glass) */
+.site-future .glass-hover:hover {
+  border-color: color-mix(in oklab, var(--electric) 52%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--electric) 22%, transparent),
+    0 24px 60px -30px color-mix(in oklab, var(--electric) 60%, transparent);
+}
+
+/* Mono system readout label — Geist Mono, wide tracking, uppercase */
+.site-future .mono-label {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6563rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* Neon ember text — solid ember with layered glow (keep oxblood/ember family) */
+.site-future .glow-text {
+  color: var(--electric);
+  text-shadow:
+    0 0 16px color-mix(in oklab, var(--electric) 60%, transparent),
+    0 0 44px color-mix(in oklab, var(--electric) 32%, transparent);
+}
+
+/* Gradient ember display text for key words in headlines */
+.site-future .ember-gradient-text {
+  background: linear-gradient(
+    100deg,
+    oklch(0.78 0.12 35) 0%,
+    oklch(0.88 0.07 60) 30%,
+    oklch(0.7 0.14 28) 62%,
+    oklch(0.52 0.13 24) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Faint perspective grid — depth layer behind the hero (clip via the
+   section's overflow-hidden; mask fades it toward the edges) */
+.site-future .future-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: center top;
+  transform: perspective(70rem) rotateX(24deg) scale(1.45);
+  transform-origin: 50% 0;
+  -webkit-mask-image: radial-gradient(ellipse 85% 62% at 50% 0%, black 0%, transparent 74%);
+  mask-image: radial-gradient(ellipse 85% 62% at 50% 0%, black 0%, transparent 74%);
+}
+
+/* Fine CRT scanlines — attach inside a relative container */
+.site-future .scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgb(255 255 255 / 0.04) 0px,
+    rgb(255 255 255 / 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Sweeping sheen bar for the hero "monitor" panel */
+@keyframes site-scan {
+  0% { transform: translateX(-140%); }
+  55%, 100% { transform: translateX(320%); }
+}
+.site-future .scan-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 0%, rgb(255 255 255 / 0.09) 50%, transparent 100%);
+  animation: site-scan 6.5s ease-in-out infinite;
+}
+
+/* Thin ember orbit ring / horizon arc (pure CSS — no images).
+   The ::after is the small node riding the ring's apex. */
+.site-future .orbit-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--electric) 34%, transparent);
+  box-shadow:
+    0 0 26px -8px color-mix(in oklab, var(--electric) 45%, transparent),
+    inset 0 0 26px -14px color-mix(in oklab, var(--electric) 40%, transparent);
+}
+.site-future .orbit-ring::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  transform: translateX(-50%);
+  background: var(--electric);
+  box-shadow: 0 0 12px 2px color-mix(in oklab, var(--electric) 70%, transparent);
+}
+
+/* HUD corner tick — colour only; the L shape comes from border utilities
+   on the absolutely-positioned spans in JSX (see studio/hud.tsx) */
+.site-future .hud-tick {
+  border-color: color-mix(in oklab, var(--electric) 65%, transparent);
+}
+
+/* Ember hairline + glowing node — section seams and cell connectors */
+.site-future .ember-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--electric) 42%, transparent) 22%,
+    color-mix(in oklab, var(--electric) 42%, transparent) 78%,
+    transparent 100%
+  );
+}
+.site-future .ember-dot {
+  border-radius: 9999px;
+  background: var(--electric);
+  box-shadow: 0 0 10px 1px color-mix(in oklab, var(--electric) 60%, transparent);
+}
+
+/* Pulsing status dot — hero status row / live readouts */
+@keyframes site-pulse-dot {
+  0%, 100% {
+    opacity: 1;
+    box-shadow:
+      0 0 0 0 color-mix(in oklab, var(--electric) 55%, transparent),
+      0 0 10px 1px color-mix(in oklab, var(--electric) 55%, transparent);
+  }
+  50% {
+    opacity: 0.72;
+    box-shadow:
+      0 0 0 6px transparent,
+      0 0 16px 2px color-mix(in oklab, var(--electric) 75%, transparent);
+  }
+}
+.site-future .pulse-dot {
+  animation: site-pulse-dot 2.4s ease-in-out infinite;
+}
+
+/* Slow vertical float for hero chips / secondary panels */
+@keyframes site-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -9px, 0); }
+}
+.site-future .float-slow { animation: site-float 7s ease-in-out infinite; }
+.site-future .float-slower { animation: site-float 10s ease-in-out infinite; }
+
+/* Dark kinetic band — ember gradient rails top & bottom, soft inner glow */
+.site-future .future-band {
+  background:
+    radial-gradient(48rem 12rem at 50% 120%, color-mix(in oklab, var(--electric) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, oklch(0.19 0.014 45) 0%, oklch(0.155 0.012 45) 100%);
+  border-top: 1px solid;
+  border-bottom: 1px solid;
+  border-image: linear-gradient(90deg, transparent 0%, var(--electric) 30%, var(--electric) 70%, transparent 100%) 1;
+  box-shadow:
+    0 0 40px -14px color-mix(in oklab, var(--electric) 55%, transparent),
+    inset 0 0 60px -30px color-mix(in oklab, var(--electric) 45%, transparent);
+}
+
+/* Subtle ember halo behind the band's Unbounded words */
+.site-future .future-band .band-word {
+  text-shadow: 0 0 18px color-mix(in oklab, var(--electric) 40%, transparent);
+}
+
+/* Slab keys gain an ember halo inside the future scope (API untouched) */
+.site-future .slab::before {
+  box-shadow:
+    0 14px 26px -14px var(--slab-glow),
+    0 0 22px -6px color-mix(in oklab, var(--electric) 50%, transparent);
+}
+.site-future .slab:hover::before {
+  box-shadow:
+    0 20px 30px -14px var(--slab-glow),
+    0 0 30px -6px color-mix(in oklab, var(--electric) 65%, transparent);
+}
+
+/* Respect reduced-motion — STYLE-4 decorative loops. This is a NEW appended
+   kill-list block; the original .site-scope block above remains untouched. */
+@media (prefers-reduced-motion: reduce) {
+  .site-future .pulse-dot,
+  .site-future .float-slow,
+  .site-future .float-slower,
+  .site-future .scan-sheen {
+    animation: none;
+  }
+  .site-future .scan-sheen {
+    display: none;
+  }
+  .site-future .glass,
+  .site-future .glass-hover {
+    transition: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MONOCHROME CINEMATIC — homepage additions (STYLE-5, task MONO-1)
+   Additive scope only: every rule above is untouched and still serves the
+   shared chrome and the other public pages. The homepage wrapper in
+   src/app/(site)/page.tsx carries `.site-mono`, which flips every semantic
+   token to NEUTRAL near-black/white (no warm hue, no colour accents) and
+   scopes the utilities below: mono micro-labels, hairlines, the breathing
+   halo, the drifting wave/fog loops and the grayscale image treatment.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Token flip — pure neutral greys, zero chroma ────────────────────────── */
+.site-scope .site-mono {
+  --background: oklch(0.075 0 0); /* near-black neutral (not warm like .night) */
+  --foreground: oklch(0.965 0 0); /* soft white */
+  --card: oklch(0.115 0 0);
+  --card-foreground: oklch(0.965 0 0);
+  --popover: oklch(0.115 0 0);
+  --popover-foreground: oklch(0.965 0 0);
+  --primary: oklch(0.965 0 0);
+  --primary-foreground: oklch(0.075 0 0);
+  --secondary: oklch(0.16 0 0);
+  --secondary-foreground: oklch(0.965 0 0);
+  --muted: oklch(0.16 0 0);
+  --muted-foreground: oklch(0.635 0 0); /* neutral grey */
+  --accent: oklch(0.16 0 0);
+  --accent-foreground: oklch(0.965 0 0);
+  --border: oklch(1 0 0 / 10%); /* white/10 hairlines */
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.78 0 0);
+  /* monochrome discipline: the legacy accent token resolves to white here,
+     so any stray accent usage still renders strictly black & white */
+  --electric: oklch(0.965 0 0);
+  --accent-ink: oklch(0.075 0 0);
+  /* warm wash tokens used by the configurator drawer resolve to neutral
+     greys inside the mono scope (no colour anywhere on public pages) */
+  --blush: oklch(0.16 0 0);
+  --champagne: oklch(0.16 0 0);
+
+  /* NOTE: no background-color here on purpose — the page wrapper carries
+     bg-black via Tailwind and the fixed header reuses .site-mono for its
+     tokens while staying transparent/blurred per scroll state. */
+  color: var(--foreground);
+  color-scheme: dark;
+}
+
+/* Headings use Space Grotesk (body face) — light, tight, large display type.
+   Declared after .site-scope h1-h3 and .site-future h1-h3; the deeper
+   selector keeps it winning inside this scope only. Unbounded is not used. */
+.site-scope .site-mono h1,
+.site-scope .site-mono h2,
+.site-scope .site-mono h3 {
+  font-family: var(--font-body), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+  font-weight: 300;
+}
+
+/* Selection + focus keep the monochrome discipline */
+.site-scope .site-mono ::selection {
+  background: oklch(0.965 0 0);
+  color: oklch(0.075 0 0);
+}
+.site-scope .site-mono *:focus-visible {
+  outline: 2px solid oklch(0.965 0 0);
+  outline-offset: 2px;
+}
+
+/* ── Micro-label — Geist Mono uppercase HUD text ─────────────────────────── */
+.site-scope .site-mono .mono-label {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6563rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+/* ── Hairlines — delicate white gradient rules for section seams ─────────── */
+.site-scope .site-mono .mono-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / 0.22) 22%,
+    rgb(255 255 255 / 0.22) 78%,
+    transparent 100%
+  );
+}
+
+/* ── Breathing halo — slow scale/opacity glow loop (6–8s) ────────────────── */
+@keyframes mono-halo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+.site-scope .site-mono .halo-glow {
+  animation: mono-halo 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* ── Wave drift — seamless horizontal loop for the metallic waves ────────── */
+@keyframes mono-wave-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.site-scope .site-mono .wave-drift {
+  animation: mono-wave-drift 26s linear infinite;
+  will-change: transform;
+}
+.site-scope .site-mono .wave-drift-slow {
+  animation-duration: 34s;
+}
+.site-scope .site-mono .wave-drift-fast {
+  animation-duration: 19s;
+}
+
+/* ── Fog drift — large blurred grey ellipses creeping sideways (20s+) ────── */
+@keyframes mono-fog {
+  0%, 100% {
+    transform: translate3d(-4%, 0, 0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(6%, -2%, 0);
+    opacity: 1;
+  }
+}
+.site-scope .site-mono .fog-drift {
+  animation: mono-fog 30s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.site-scope .site-mono .fog-drift-alt {
+  animation-duration: 38s;
+  animation-delay: -12s;
+}
+
+/* ── Beam shimmer — the halo light shaft breathes very subtly ────────────── */
+@keyframes mono-beam {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.site-scope .site-mono .beam-shimmer {
+  animation: mono-beam 9s ease-in-out infinite;
+}
+
+/* ── Grayscale photography — keeps every image in the monochrome world ───── */
+.site-scope .site-mono .mono-img {
+  filter: grayscale(1) contrast(1.06) brightness(0.92);
+}
+.site-scope .site-mono .group:hover .mono-img,
+.site-scope .site-mono .mono-img-lift:hover {
+  filter: grayscale(1) contrast(1.08) brightness(1.02);
+}
+
+/* ── Full-colour work media — the ONE deliberate colour accent ──────────────
+   Delivered client work (website screenshots in the WORK / portfolio grids)
+   keeps its real colours — the pieces themselves are the colour inside the
+   monochrome world. Every other image still uses .mono-img above. Videos
+   need no class: <video> frames were never filtered. */
+.site-scope .site-mono .work-media {
+  filter: none;
+}
+
+/* ── Monochrome outline icon cell (services strip / division rows) ───────── */
+.site-scope .site-mono .mono-icon {
+  color: rgb(255 255 255 / 0.65);
+  transition:
+    color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site-scope .site-mono .group:hover .mono-icon {
+  color: rgb(255 255 255 / 0.95);
+  transform: translateY(-2px);
+}
+
+/* ── Reduced motion — NEW appended kill-list for the mono loops ──────────── */
+@media (prefers-reduced-motion: reduce) {
+  .site-scope .site-mono .halo-glow,
+  .site-scope .site-mono .wave-drift,
+  .site-scope .site-mono .wave-drift-slow,
+  .site-scope .site-mono .wave-drift-fast,
+  .site-scope .site-mono .fog-drift,
+  .site-scope .site-mono .fog-drift-alt,
+  .site-scope .site-mono .beam-shimmer {
+    animation: none;
+  }
+  .site-scope .site-mono .halo-glow,
+  .site-scope .site-mono .wave-drift,
+  .site-scope .site-mono .wave-drift-slow,
+  .site-scope .site-mono .wave-drift-fast,
+  .site-scope .site-mono .fog-drift,
+  .site-scope .site-mono .fog-drift-alt {
+    will-change: auto;
+  }
+  .site-scope .site-mono *,
+  .site-scope .site-mono *::before,
+  .site-scope .site-mono *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DHARMA GOTHIC × MANROPE — PUBLIC-SITE TYPOGRAPHY (task MONO-3, appended)
+   ───────────────────────────────────────────────────────────────────────────
+   Selected direction: Dharma Gothic for hero + section headings, navigation
+   and buttons; Manrope for paragraphs, descriptions and metadata labels.
+   The actual Dharma Gothic E W01 files are served locally via
+   next/font/local (see (site)/layout.tsx) — no substitute face is used.
+   Everything below is scoped to .site-scope, so the internal Portal
+   (/app, /portal) and the auth screens keep their existing typography.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.site-scope {
+  /* condensed display stack with close-metric fallbacks for the swap-in */
+  --dharma: var(--font-dharma), 'Arial Narrow', Impact, sans-serif;
+  --manrope: var(--font-manrope), 'Geist', ui-sans-serif, system-ui, sans-serif;
+
+  /* body voice — Manrope carries paragraphs and descriptions */
+  font-family: var(--manrope);
+}
+
+/* ── Display voice ─────────────────────────────────────────────────────────
+   Dharma Gothic is a condensed editorial caps face: near-zero tracking,
+   tight leading, weights 700/900. Declared after (and at equal-or-deeper
+   specificity than) the earlier .site-scope h1-h3 and .site-mono h1-h3
+   blocks, so it wins inside the public site. Tailwind size utilities
+   (text-[clamp(...)], leading-*, tracking-*) are intentionally overridden
+   here — the condensed face needs its own rhythm. */
+.site-scope h1,
+.site-scope h2,
+.site-scope h3,
+.site-scope .site-mono h1,
+.site-scope .site-mono h2,
+.site-scope .site-mono h3 {
+  font-family: var(--dharma);
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  line-height: 1.04;
+}
+.site-scope h1,
+.site-scope .site-mono h1 {
+  font-weight: 900; /* Heavy cut — hero-scale headlines */
+  line-height: 0.98;
+}
+.site-scope h3,
+.site-scope .site-mono h3 {
+  line-height: 1.14; /* card titles breathe a little more */
+}
+
+/* The serif-italic accent words ("Selected Work.") belonged to the previous
+   type direction; inside a condensed caps headline they would clash. Inside
+   h1/h2 they now render in the same Dharma voice. .font-serif-display is
+   untouched everywhere else. */
+.site-scope h1 .font-serif-display,
+.site-scope h2 .font-serif-display,
+.site-scope .site-mono h1 .font-serif-display,
+.site-scope .site-mono h2 .font-serif-display {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+}
+
+/* ── Navigation & interactive controls ─────────────────────────────────────
+   Dharma voice on: header nav (desktop + mobile overlay), the portal pills,
+   every <button>, and uppercase pill anchors (main-content CTAs). Explicit
+   utility class .font-dharma is available for special cases. */
+.site-scope .font-dharma {
+  font-family: var(--dharma);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.site-scope button,
+.site-scope .site-mono button {
+  font-family: var(--dharma);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.site-scope header nav a,
+.site-scope [role='dialog'][aria-label='Navigation menu'] nav a {
+  font-family: var(--dharma);
+  font-weight: 700;
+  letter-spacing: 0.055em;
+}
+.site-scope a[data-testid='header-portal'],
+.site-scope a[data-testid='header-portal-mobile'],
+.site-scope main a.rounded-full.uppercase,
+.site-scope .site-mono a.rounded-full.uppercase {
+  font-family: var(--dharma);
+  font-weight: 700;
+  letter-spacing: 0.045em;
+}
+
+/* ── Body voice ────────────────────────────────────────────────────────────
+   Micro-labels move from Geist Mono to spaced Manrope (matches the wide-
+   tracked sans eyebrow in the approved composition); size/tracking from the
+   base .mono-label/.eyebrow rules is preserved. */
+.site-scope .site-mono .mono-label,
+.site-scope .eyebrow {
+  font-family: var(--manrope);
+  font-weight: 600;
+}
+
+/* ── Forms keep the existing highly readable face (Space Grotesk body) ───── */
+.site-scope input,
+.site-scope select,
+.site-scope textarea {
+  font-family: var(--font-body), 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ULTRA — editorial monochrome brutalism (home redesign, task ULTRA-1)
+   ───────────────────────────────────────────────────────────────────────────
+   Additive scope only — everything above still serves the shared chrome,
+   the other public pages and the configurator drawer. The new home sections
+   live under .site-mono (page wrapper) and use these utilities:
+     · .ultra-stroke-w / .ultra-stroke-b — outlined display words
+     · .ultra-gradient-w — gradient-filled display words (hero ghost ASTA)
+     · .ultra-invert — white-section rows that flip to black on hover
+     · .ultra-marquee-track — seamless service ticker
+     · .ultra-spin — rotating hero badge
+     · .ultra-cue — the animated scroll cue line
+     · .ultra-grain — film-grain overlay across the whole page
+     · .ultra-light — white sections (focus outlines flip to black)
+   Strictly black & white — zero chroma anywhere.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Outlined display words ─────────────────────────────────────────────────
+   Browsers without -webkit-text-stroke keep the solid colour (never vanish). */
+@supports ((-webkit-text-stroke: 1px black)) {
+  .site-scope .site-mono .ultra-stroke-w {
+    color: transparent;
+    -webkit-text-stroke: 1.2px rgb(255 255 255 / 0.92);
+  }
+  .site-scope .site-mono .ultra-stroke-b {
+    color: transparent;
+    -webkit-text-stroke: 1.2px rgb(0 0 0 / 0.9);
+  }
+}
+
+/* ── Gradient display words ─────────────────────────────────────────────────
+   The hero ghost word was near-invisible (outlined + 9% element opacity);
+   it now carries a top-lit monochrome gradient fill — bright at the cap
+   height, dissolving to nothing by the baseline. Clearly present while
+   still reading as backdrop type behind the staircase headline. Scoped to
+   .site-scope (not .site-mono) so shared chrome could use it too; browsers
+   without background-clip:text keep a dimmed solid-white fallback. */
+.ultra-gradient-w {
+  color: rgb(255 255 255 / 0.35); /* fallback — never vanish */
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .site-scope .ultra-gradient-w {
+    background-image: linear-gradient(
+      178deg,
+      rgb(255 255 255 / 0.5) 0%,
+      rgb(255 255 255 / 0.3) 38%,
+      rgb(255 255 255 / 0.14) 68%,
+      rgb(255 255 255 / 0.02) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+/* ── Invert rows — white-section rows flip to a black plate on hover;
+     their outlined numerals must flip with them ─────────────────────────── */
+.site-scope .site-mono .ultra-invert:hover .ultra-stroke-b {
+  -webkit-text-stroke-color: rgb(255 255 255 / 0.9);
+}
+
+/* ── Services ticker — duplicated strip translates -50% for a seamless loop */
+@keyframes ultra-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.site-scope .site-mono .ultra-marquee-track {
+  animation: ultra-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+/* ── Rotating hero badge (slow, decorative) ────────────────────────────────── */
+@keyframes ultra-spin {
+  to { transform: rotate(360deg); }
+}
+.site-scope .site-mono .ultra-spin {
+  animation: ultra-spin 22s linear infinite;
+  will-change: transform;
+}
+
+/* ── Scroll cue — a hairline that stretches and recoils ───────────────────── */
+@keyframes ultra-cue {
+  0%, 100% { transform: scaleX(0.25); opacity: 0.3; }
+  50% { transform: scaleX(1); opacity: 1; }
+}
+.site-scope .site-mono .ultra-cue {
+  transform-origin: left center;
+  animation: ultra-cue 2.4s ease-in-out infinite;
+}
+
+/* ── Film grain — tiled SVG noise, whole-page overlay ─────────────────────── */
+.site-scope .site-mono .ultra-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: 0.05;
+}
+
+/* ── White sections — focus outlines must be black to stay visible ────────── */
+.site-scope .site-mono .ultra-light :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid rgb(0 0 0 / 0.9);
+  outline-offset: 2px;
+}
+
+/* ── Reduced motion — kill every ULTRA loop ───────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .site-scope .site-mono .ultra-marquee-track,
+  .site-scope .site-mono .ultra-spin,
+  .site-scope .site-mono .ultra-cue {
+    animation: none;
+    will-change: auto;
+  }
+}

@@ -1,0 +1,972 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────────
+// IDENTITY & ACCESS
+// ─────────────────────────────────────────────────────────────
+//
+// Full agency role universe. The primary `role` stays the identity used by
+// existing code paths; every employee may ALSO hold extra roles via the
+// EmployeeRole join table (one employee = multiple role assignments), and any
+// number of employees can share the same role (10, 20, 50+ editors …).
+enum Role {
+  // Leadership & administration
+  OWNER // Founder / Super Admin
+  OPERATIONS_MANAGER // Operations Manager
+  AGENCY_ADMIN // Agency Administrator
+  // Client & project management
+  ACCOUNT_MANAGER
+  CLIENT_MANAGER // legacy account manager (kept for back-compat)
+  PROJECT_MANAGER
+  CLIENT_SUCCESS_MANAGER
+  PRODUCTION_COORDINATOR
+  // Content & creative
+  CREATIVE_DIRECTOR
+  CONTENT_MANAGER
+  CONTENT_STRATEGIST
+  LEAD_SCRIPTWRITER
+  SCRIPTWRITER
+  COPYWRITER
+  // Production
+  DOP // Director of Photography
+  PHOTOGRAPHER
+  VIDEOGRAPHER
+  CAMERA_OPERATOR
+  ASSISTANT_CAMERA
+  LIGHTING_TECHNICIAN
+  PRODUCTION_ASSISTANT
+  // Post-production
+  POST_SUPERVISOR // Post-production Supervisor
+  LEAD_VIDEO_EDITOR
+  VIDEO_EDITOR
+  ASSISTANT_VIDEO_EDITOR
+  MOTION_GRAPHICS_ARTIST
+  COLOUR_GRADING_ARTIST
+  SOUND_DESIGNER
+  QC_REVIEWER // Quality Control Reviewer
+  // Marketing & social
+  SOCIAL_MEDIA_MANAGER
+  SOCIAL_MEDIA_EXECUTIVE
+  COMMUNITY_MANAGER
+  // Finance
+  FINANCE_MANAGER
+  SUPPORT_FINANCE // legacy finance role (kept for back-compat)
+  ACCOUNTANT
+  // Web
+  WEB_DEVELOPER
+}
+
+model EmployeeRole {
+  id         String   @id @default(cuid())
+  employeeId String
+  role       Role
+  createdAt  DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, role])
+  @@index([role])
+}
+
+model Employee {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String
+  role               Role      @default(CLIENT_MANAGER)
+  passwordHash       String
+  mustChangePassword Boolean   @default(false)
+  isActive           Boolean   @default(true)
+  phone              String?
+  title              String?
+  // Organisation structure
+  department         String? // Leadership | Client Management | Content & Creative | Production | Post-Production | Marketing & Social | Finance | Web
+  employmentStatus   String    @default("ACTIVE") // ACTIVE | ON_LEAVE | PROBATION | CONTRACT | INACTIVE
+  joinedAt           DateTime?
+  avatarUrl          String?
+  teamLeadId         String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  extraRoles  EmployeeRole[]
+  teamLead    Employee?      @relation("TeamLead", fields: [teamLeadId], references: [id])
+  teamMembers Employee[]     @relation("TeamLead")
+
+  tasksAssigned             Task[]             @relation("TaskAssignee")
+  tasksCreated              Task[]             @relation("TaskCreator")
+  projectManaging           Project[]          @relation("ProjectManager")
+  commentAuthor             TaskComment[]
+  deliverablesVideographing VideoDeliverable[] @relation("DeliverableVideographer")
+  deliverablesEditing       VideoDeliverable[] @relation("DeliverableEditor")
+  shootsManaging            ShootSession[]     @relation("ShootManager")
+  shootAssignments          ShootAssignment[]  @relation("ShootAssignments")
+  // Monthly production team (project level)
+  contentManaging           VideoProject[]     @relation("ProjectContentManager")
+  leadDopFor                VideoProject[]     @relation("ProjectLeadDop")
+  leadEditorFor             VideoProject[]     @relation("ProjectLeadEditor")
+  socialManaging            VideoProject[]     @relation("ProjectSocialManager")
+  // Per-video assignments
+  videosWriting             VideoDeliverable[] @relation("DeliverableWriter")
+  videosDop                 VideoDeliverable[] @relation("DeliverableDop")
+  videosPhotographing       VideoDeliverable[] @relation("DeliverablePhotographer")
+  videosQcReviewing         VideoDeliverable[] @relation("DeliverableQcReviewer")
+  videosSocial              VideoDeliverable[] @relation("DeliverableSocialManager")
+}
+
+model Client {
+  id                 String   @id @default(cuid())
+  name               String
+  businessCategory   String   @default("Other")
+  contactName        String?
+  contactEmail       String?
+  contactPhone       String?
+  address            String?
+  // Brand identity
+  logoUrl            String?
+  brandColors        String? // JSON array of hex colours
+  brandGuidelines    String? // link/notes to brand guidelines
+  socialLinks        String? // JSON: { instagram, youtube, facebook, … }
+  website            String?
+  location           String?
+  communicationNotes String? // how the client prefers to be contacted
+  // Billing
+  billingEmail       String?
+  billingAddress     String?
+  notes              String?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  projects    Project[]
+  invoices    Invoice[]
+  payments    Payment[]
+  contacts    Contact[]
+  meetings    Meeting[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userType  String // "EMPLOYEE" | "CLIENT_USER"
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId, userType])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id         String    @id @default(cuid())
+  token      String    @unique
+  userType   String // "EMPLOYEE" | "CLIENT_USER"
+  userId     String
+  consumedAt DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, userType])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────
+// PUBLIC WEBSITE
+// ─────────────────────────────────────────────────────────────
+
+// Enquiries submitted from the public site contact form (no account required).
+// Staff triage them here; "convert" promotes an enquiry into a CRM Contact.
+model SiteEnquiry {
+  id                 String    @id @default(cuid())
+  reference          String    @unique
+  name               String
+  email              String?
+  phone              String?
+  companyName        String?
+  service            String
+  message            String
+  contactMethod      String    @default("NO_PREFERENCE") // EMAIL | PHONE | NO_PREFERENCE
+  status             String    @default("NEW") // NEW | IN_PROGRESS | FOLLOW_UP | QUALIFIED | CONVERTED | CLOSED
+  convertedContactId String?
+  handledById        String?
+  notes              String?
+  lastContactedAt    DateTime?
+  nextFollowUpAt     DateTime?
+  ipHash             String? // sha256 of client IP — abuse tracking only, never raw IP
+  userAgent          String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// Public portfolio content. Published items appear on the public /portfolio page;
+// `isDemo` marks clearly-labelled sample work so demo content is never presented
+// as real client work.
+model PortfolioItem {
+  id           String   @id @default(cuid())
+  title        String
+  category     String // WEBSITE | RESTAURANT_VIDEO | REAL_ESTATE_VIDEO | PRODUCT_PHOTO | BRAND_VIDEO | OTHER
+  division     String   @default("WEB") // WEB | VIDEO
+  summary      String
+  description  String?
+  thumbnailUrl String?
+  mediaUrl     String?
+  projectUrl   String?
+  // Can the projectUrl be live-previewed in an iframe on our site?
+  // Probed automatically on create/update (X-Frame-Options / CSP frame-ancestors).
+  embeddable   Boolean  @default(true)
+  featured     Boolean  @default(false)
+  published    Boolean  @default(false)
+  isDemo       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([published, featured])
+}
+
+// ─────────────────────────────────────────────────────────────
+// SHARED DELIVERY (both divisions)
+// ─────────────────────────────────────────────────────────────
+
+enum ServiceType {
+  WEBSITE
+  VIDEO_PRODUCTION
+}
+
+enum ProjectStatus {
+  DISCOVERY
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+  ON_HOLD
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  reference   String        @unique
+  name        String
+  serviceType ServiceType
+  clientId    String
+  managerId   String?
+  status      ProjectStatus @default(DISCOVERY)
+  priority    Priority      @default(MEDIUM)
+  brief       String?
+  notes       String?
+  startDate   DateTime?
+  targetDate  DateTime?
+  agreedPrice Float?
+  budget      Float?
+  isArchived  Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  client       Client              @relation(fields: [clientId], references: [id])
+  manager      Employee?           @relation("ProjectManager", fields: [managerId], references: [id])
+  videoProject VideoProject?
+  deliverables VideoDeliverable[]
+  shoots       ShootSession[]
+  tasks        Task[]
+  invoices     Invoice[]
+  expenses     ProductionExpense[]
+  mediaAssets  MediaAsset[]
+  meetings     Meeting[]
+
+  @@index([serviceType, status])
+  @@index([clientId])
+}
+
+model Task {
+  id            String    @id @default(cuid())
+  title         String
+  description   String?
+  projectId     String?
+  assigneeId    String?
+  createdById   String?
+  status        String    @default("TODO") // TODO | IN_PROGRESS | BLOCKED | DONE
+  priority      Priority  @default(MEDIUM)
+  dueDate       DateTime?
+  isMaintenance Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  project  Project?      @relation(fields: [projectId], references: [id])
+  assignee Employee?     @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creator  Employee?     @relation("TaskCreator", fields: [createdById], references: [id])
+  comments TaskComment[]
+
+  @@index([assigneeId, status])
+  @@index([projectId])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  task   Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author Employee @relation(fields: [authorId], references: [id])
+
+  @@index([taskId])
+}
+
+model Meeting {
+  id          String   @id @default(cuid())
+  title       String
+  clientId    String?
+  projectId   String?
+  startAt     DateTime
+  endAt       DateTime
+  location    String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  client  Client?  @relation(fields: [clientId], references: [id])
+  project Project? @relation(fields: [projectId], references: [id])
+
+  @@index([startAt])
+}
+
+model Contact {
+  id          String   @id @default(cuid())
+  name        String
+  email       String?
+  phone       String?
+  company     String?
+  jobTitle    String?
+  clientId    String?
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  client Client? @relation(fields: [clientId], references: [id])
+
+  @@index([name])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userType  String // "EMPLOYEE" | "CLIENT_USER"
+  userId    String
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userType, userId, readAt])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorType  String // "EMPLOYEE" | "CLIENT_USER" | "SYSTEM"
+  actorId    String?
+  actorName  String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+  OVERDUE
+  VOID
+}
+
+model Invoice {
+  id        String        @id @default(cuid())
+  number    String        @unique
+  clientId  String
+  projectId String?
+  amount    Float
+  status    InvoiceStatus @default(DRAFT)
+  issuedAt  DateTime?
+  dueDate   DateTime?
+  paidAt    DateTime?
+  notes     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  client   Client    @relation(fields: [clientId], references: [id])
+  project  Project?  @relation(fields: [projectId], references: [id])
+  payments Payment[]
+
+  @@index([clientId, status])
+}
+
+// ─────────────────────────────────────────────────────────────
+// VIDEO PRODUCTION DIVISION
+// ─────────────────────────────────────────────────────────────
+
+model VideoPackage {
+  id                  String   @id @default(cuid())
+  name                String
+  description         String?
+  businessCategory    String   @default("Other")
+  videoCount          Int      @default(0)
+  photoDeliverables   String?
+  shootSessions       Int      @default(1)
+  shootDurationHours  Float?
+  revisionRounds      Int      @default(1)
+  deliverableFormats  String?
+  turnaroundDays      Int?
+  licensingTerms      String?
+  additionalWorkTerms String?
+  price               Float?
+  isActive            Boolean  @default(true)
+  // JSON string: [{ title, category, platform, aspectRatio, durationSec }]
+  deliverableTemplate String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  videoProjects VideoProject[]
+
+  @@index([isActive])
+}
+
+// 1:1 video-specific extension of Project (avoids optional-field bloat on Project)
+model VideoProject {
+  id                    String    @id @default(cuid())
+  projectId             String    @unique
+  businessCategory      String    @default("Other")
+  creativeDirection     String?
+  campaignObjective     String?
+  targetAudience        String?
+  distributionPlatforms String?
+  targetFormats         String?
+  shootLocations        String?
+  // Contract snapshot — later package edits never rewrite these
+  packageId             String?
+  packageNameSnapshot   String?
+  agreedVideoCount      Int
+  revisionAllowance     Int       @default(1)
+  contractNotes         String?
+  clientVisibleNotes    String?
+  // Monthly plan identity ("December 2026 Content Plan") + duplication chain
+  periodLabel           String? // human label, e.g. "December 2026"
+  periodStart           DateTime? // first of the month
+  duplicatedFromId      String? // VideoProject this plan was duplicated from
+  // Monthly production team (defaults inherited by newly generated videos)
+  contentManagerId      String?
+  leadDopId             String?
+  leadEditorId          String?
+  socialManagerId       String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  package      VideoPackage?        @relation(fields: [packageId], references: [id])
+  deliverables VideoDeliverable[]
+  scopeChanges ProjectScopeChange[]
+
+  contentManager Employee? @relation("ProjectContentManager", fields: [contentManagerId], references: [id])
+  leadDop        Employee? @relation("ProjectLeadDop", fields: [leadDopId], references: [id])
+  leadEditor     Employee? @relation("ProjectLeadEditor", fields: [leadEditorId], references: [id])
+  socialManager  Employee? @relation("ProjectSocialManager", fields: [socialManagerId], references: [id])
+}
+
+// The complete 22-stage video production pipeline (plus CANCELLED terminal).
+// Stage order is defined in src/lib/pipeline.ts; this enum is the storage type.
+enum DeliverableStatus {
+  IDEA
+  WRITING
+  CONTENT_REVIEW
+  CONTENT_APPROVED
+  READY_PRODUCTION
+  SHOOT_SCHEDULED
+  SHOOTING
+  FOOTAGE_UPLOADING
+  FOOTAGE_READY
+  EDITING_QUEUE
+  EDITING
+  INTERNAL_REVIEW
+  EDITING_CORRECTIONS
+  QC_APPROVED
+  SOCIAL_PREP
+  CLIENT_REVIEW
+  CLIENT_REVISION
+  CLIENT_APPROVED
+  SCHEDULED
+  PUBLISHED
+  DELIVERED
+  ARCHIVED
+  CANCELLED
+}
+
+enum VideoCategory {
+  FOOD_SOCIAL_REEL
+  RESTAURANT_PROMO
+  BUSINESS_PROMO
+  PROPERTY_WALKTHROUGH
+  PRODUCT_AD
+  CORPORATE_BRAND_FILM
+  EVENT_COVERAGE
+  PERSONAL_BRAND
+  TESTIMONIAL
+  OTHER
+}
+
+model VideoDeliverable {
+  id                String            @id @default(cuid())
+  reference         String            @unique
+  projectId         String
+  videoProjectId    String
+  // Video number inside the monthly plan (1..12) — "Video 01" … "Video 12"
+  number            Int               @default(1)
+  title             String
+  description       String?
+  category          VideoCategory     @default(OTHER)
+  status            DeliverableStatus @default(IDEA)
+  priority          Priority          @default(MEDIUM)
+  targetPlatform    String?
+  aspectRatio       String?
+  targetDurationSec Int?
+  videographerId    String?
+  editorId          String?
+  // Full production crew per video
+  writerId          String?
+  dopId             String?
+  photographerId    String?
+  qcReviewerId      String?
+  socialManagerId   String?
+
+  plannedShootDate      DateTime?
+  actualShootDate       DateTime?
+  shootCompletedAt      DateTime?
+  footageReceivedAt     DateTime?
+  footageBackupVerified Boolean   @default(false)
+  revisionCount         Int       @default(0)
+  revisionAllowance     Int       @default(1)
+  deadline              DateTime?
+  blockers              String?
+  internalNotes         String?
+  clientNotes           String?
+  // Final delivery metadata (required before DELIVERED)
+  deliveredAt           DateTime?
+  deliveredById         String?
+  deliveryReference     String?
+  // Replacement linkage
+  replacesId            String?
+  cancelReason          String?
+  isReplacement         Boolean   @default(false)
+  currentVersionNumber  Int       @default(0)
+  // Client approval lock — approved version frozen until a manager reopens
+  lockedAt              DateTime?
+  lockedReason          String?
+  lockedVersionId       String?
+  reopenedAt            DateTime?
+  reopenReason          String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  project       Project                    @relation(fields: [projectId], references: [id])
+  videoProject  VideoProject               @relation(fields: [videoProjectId], references: [id])
+  videographer  Employee?                  @relation("DeliverableVideographer", fields: [videographerId], references: [id])
+  editor        Employee?                  @relation("DeliverableEditor", fields: [editorId], references: [id])
+  writer        Employee?                  @relation("DeliverableWriter", fields: [writerId], references: [id])
+  dop           Employee?                  @relation("DeliverableDop", fields: [dopId], references: [id])
+  photographer  Employee?                  @relation("DeliverablePhotographer", fields: [photographerId], references: [id])
+  qcReviewer    Employee?                  @relation("DeliverableQcReviewer", fields: [qcReviewerId], references: [id])
+  socialManager Employee?                  @relation("DeliverableSocialManager", fields: [socialManagerId], references: [id])
+  replaces      VideoDeliverable?          @relation("DeliverableReplacement", fields: [replacesId], references: [id])
+  replacedBy    VideoDeliverable[]         @relation("DeliverableReplacement")
+  versions      VideoVersion[]
+  shootLinks    ShootDeliverable[]
+  briefVersions CreativeBriefVersion[]
+  mediaAssets   MediaAsset[]
+  socialContent SocialContent?
+  comments      DeliverableComment[]
+  statusHistory DeliverableStatusHistory[]
+
+  @@index([videoProjectId, status])
+  @@index([editorId])
+  @@index([videographerId])
+  @@index([writerId])
+  @@index([dopId])
+  @@index([photographerId])
+  @@index([qcReviewerId])
+  @@index([socialManagerId])
+  @@index([deadline])
+}
+
+model CreativeBriefVersion {
+  id             String   @id @default(cuid())
+  deliverableId  String
+  versionNumber  Int
+  // Structured brief stored as JSON: objective, audience, keyMessage, hook, script,
+  // scenes, shotList, voiceover, dialogue, musicDirection, branding, onScreenText,
+  // captions, callToAction, referenceLinks, requiredAssets
+  content        String
+  approvalStatus String   @default("DRAFT") // DRAFT | INTERNAL_APPROVED | CLIENT_APPROVED
+  createdById    String?
+  createdAt      DateTime @default(now())
+
+  deliverable VideoDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+
+  @@unique([deliverableId, versionNumber])
+  @@index([deliverableId])
+}
+
+enum VersionReviewStatus {
+  PENDING_INTERNAL
+  INTERNAL_REJECTED
+  PENDING_CLIENT
+  CLIENT_REJECTED
+  APPROVED
+  SUPERSEDED
+}
+
+model VideoVersion {
+  id                 String              @id @default(cuid())
+  deliverableId      String
+  versionNumber      Int
+  previewReference   String?
+  uploadedById       String?
+  uploadedByName     String?
+  changeSummary      String?
+  reviewStatus       VersionReviewStatus @default(PENDING_INTERNAL)
+  internalReviewerId String?
+  internalFeedback   String?
+  approvedAt         DateTime?
+  createdAt          DateTime            @default(now())
+
+  deliverable VideoDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+  comments    VersionComment[]
+
+  @@unique([deliverableId, versionNumber])
+  @@index([deliverableId, reviewStatus])
+}
+
+model VersionComment {
+  id                String   @id @default(cuid())
+  versionId         String
+  authorType        String // "EMPLOYEE" | "SYSTEM"
+  authorId          String
+  authorName        String
+  timecode          String?
+  body              String
+  // Client feedback is recorded by an authorised employee on the client's behalf
+  onBehalfOfClient  Boolean  @default(false)
+  recordedByName    String?  // the client contact whose feedback this records
+  createdAt         DateTime @default(now())
+
+  version VideoVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId])
+}
+
+enum ShootStatus {
+  PLANNED
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+model ShootSession {
+  id                 String      @id @default(cuid())
+  reference          String      @unique
+  projectId          String
+  title              String
+  date               DateTime
+  startTime          String // HH:mm
+  endTime            String // HH:mm
+  timezone           String      @default("Europe/London")
+  address            String?
+  locationNotes      String?
+  managerId          String?
+  status             ShootStatus @default(PLANNED)
+  clientContact      String?
+  accessArrangements String?
+  callSheetNotes     String?
+  transportNotes     String?
+  budgetedTravelCost Float?
+  actualCost         Float?
+  attendanceNotes    String?
+  completionNotes    String?
+  incidentNotes      String?
+  rescheduleReason   String?
+  cancelReason       String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  project               Project                @relation(fields: [projectId], references: [id])
+  manager               Employee?              @relation("ShootManager", fields: [managerId], references: [id])
+  assignments           ShootAssignment[]
+  deliverableLinks      ShootDeliverable[]
+  equipmentReservations EquipmentReservation[]
+
+  @@index([projectId, date])
+  @@index([date, status])
+}
+
+model ShootAssignment {
+  id         String  @id @default(cuid())
+  sessionId  String
+  employeeId String
+  crewRole   String // MANAGER | VIDEOGRAPHER | ASSISTANT
+  notes      String?
+
+  session  ShootSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  employee Employee     @relation("ShootAssignments", fields: [employeeId], references: [id])
+
+  @@unique([sessionId, employeeId, crewRole])
+  @@index([employeeId])
+}
+
+model ShootDeliverable {
+  id            String @id @default(cuid())
+  sessionId     String
+  deliverableId String
+
+  session     ShootSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  deliverable VideoDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, deliverableId])
+}
+
+model EquipmentItem {
+  id        String   @id @default(cuid())
+  name      String
+  category  String?
+  serial    String?
+  status    String   @default("AVAILABLE") // AVAILABLE | RESERVED | MAINTENANCE | RETIRED
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reservations EquipmentReservation[]
+
+  @@index([status])
+}
+
+model EquipmentReservation {
+  id        String   @id @default(cuid())
+  itemId    String
+  sessionId String
+  startAt   DateTime
+  endAt     DateTime
+
+  item    EquipmentItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  session ShootSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, startAt, endAt])
+}
+
+enum ScopeChangeType {
+  ADDITIONAL_DELIVERABLES
+  PACKAGE_CHANGE
+  OTHER
+}
+
+model ProjectScopeChange {
+  id              String          @id @default(cuid())
+  videoProjectId  String
+  type            ScopeChangeType
+  description     String
+  addedVideoCount Int             @default(0)
+  priceImpact     Float           @default(0)
+  status          String          @default("PROPOSED") // PROPOSED | APPROVED | REJECTED
+  requestedById   String?
+  decidedById     String?
+  decidedAt       DateTime?
+  createdAt       DateTime        @default(now())
+
+  videoProject VideoProject @relation(fields: [videoProjectId], references: [id], onDelete: Cascade)
+
+  @@index([videoProjectId, status])
+}
+
+enum ExpenseCategory {
+  VIDEOGRAPHER
+  EDITOR_FREELANCER
+  TRAVEL_FUEL
+  EQUIPMENT_RENTAL
+  LOCATION_FEE
+  MUSIC_LICENCE
+  OTHER
+}
+
+model ProductionExpense {
+  id           String          @id @default(cuid())
+  projectId    String
+  category     ExpenseCategory @default(OTHER)
+  description  String
+  amount       Float
+  incurredAt   DateTime        @default(now())
+  recordedById String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  @@index([projectId])
+}
+
+enum MediaAssetKind {
+  ORIGINAL_FOOTAGE
+  PROXY
+  MUSIC
+  IMAGE
+  SCRIPT
+  PREVIEW_EXPORT
+  FINAL_EXPORT
+  CLIENT_REFERENCE
+}
+
+model MediaAsset {
+  id            String         @id @default(cuid())
+  projectId     String
+  deliverableId String?
+  kind          MediaAssetKind
+  title         String
+  fileName      String?
+  mimeType      String?
+  sizeBytes     Int?
+  storageKey    String?
+  externalUrl   String?
+  status        String         @default("REGISTERED") // REGISTERED | FAILED | VERIFIED
+  accessScope   String         @default("INTERNAL") // INTERNAL | CLIENT
+  licenseExpiry DateTime?
+  notes         String?
+  uploadedById  String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  project     Project           @relation(fields: [projectId], references: [id])
+  deliverable VideoDeliverable? @relation(fields: [deliverableId], references: [id])
+
+  @@index([projectId])
+  @@index([deliverableId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// SOCIAL MEDIA MANAGEMENT (after QC approval, before publishing)
+// ─────────────────────────────────────────────────────────────
+
+// One per video deliverable: the platform-specific copy prepared by the
+// social media team. Independently editable of the video file itself.
+model SocialContent {
+  id                 String    @id @default(cuid())
+  deliverableId      String    @unique
+  instagramCaption   String?
+  youtubeDescription String?
+  facebookCaption    String?
+  hashtags           String?
+  cta                String?
+  locationTags       String?
+  mentions           String?
+  thumbnailUrl       String?
+  suggestedPostDate  DateTime?
+  suggestedPostTime  String? // HH:mm
+  campaignName       String?
+  platformNotes      String?
+  // AWAITING_COPY | COPY_IN_PROGRESS | READY_CLIENT_REVIEW | CLIENT_APPROVED | SCHEDULED | PUBLISHED | PUBLISHING_ISSUE
+  status             String    @default("AWAITING_COPY")
+  publishedUrl       String?
+  publishedAt        DateTime?
+  preparedById       String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  deliverable VideoDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────────────────────
+// TASK DISCUSSION — internal per-video comment thread
+// ─────────────────────────────────────────────────────────────
+
+model DeliverableComment {
+  id            String   @id @default(cuid())
+  deliverableId String
+  authorId      String?
+  authorName    String
+  authorType    String   @default("EMPLOYEE") // EMPLOYEE | CLIENT_USER
+  authorRole    String?
+  body          String
+  isPinned      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  deliverable VideoDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+
+  @@index([deliverableId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// PIPELINE TIMELINE — every workflow transition of a video, with reason
+// ─────────────────────────────────────────────────────────────
+
+model DeliverableStatusHistory {
+  id            String   @id @default(cuid())
+  deliverableId String
+  fromStatus    String?
+  toStatus      String
+  changedById   String?
+  changedByName String
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  deliverable VideoDeliverable @relation(fields: [deliverableId], references: [id], onDelete: Cascade)
+
+  @@index([deliverableId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// PAYMENTS — records against invoices / retainers
+// ─────────────────────────────────────────────────────────────
+
+model Payment {
+  id           String   @id @default(cuid())
+  invoiceId    String?
+  clientId     String
+  amount       Float
+  method       String   @default("BANK_TRANSFER") // BANK_TRANSFER | CARD_ONLINE | CASH | UPI | OTHER
+  reference    String?
+  notes        String?
+  receivedAt   DateTime @default(now())
+  recordedById String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  invoice Invoice? @relation(fields: [invoiceId], references: [id])
+  client  Client   @relation(fields: [clientId], references: [id])
+
+  @@index([clientId])
+  @@index([invoiceId])
+}
