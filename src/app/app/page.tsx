@@ -155,7 +155,7 @@ export default function OverviewPage() {
     { label: 'Projects', href: '/app/projects', icon: Briefcase },
     { label: 'Video pipeline', href: '/app/video', icon: Film },
     { label: "ASTA's Galaxy", href: '/app/galaxy', icon: Sparkles },
-    { label: 'Team', href: '/app/team', icon: Users },
+    ...(globalReader ? [{ label: 'Team', href: '/app/team', icon: Users }] : []),
     ...(financeReader ? [{ label: 'Finance', href: '/app/finance', icon: Wallet }] : []),
     { label: 'Calendar', href: '/app/calendar', icon: CalendarDays },
   ]
