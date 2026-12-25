@@ -50,14 +50,19 @@ export async function POST(req: NextRequest) {
   const { data, error: vErr } = await parseBody(req, createSchema)
   if (vErr) return vErr
 
-  if (data.assigneeId) {
-    const emp = await db.employee.findUnique({ where: { id: data.assigneeId } })
+  const isManagerial = can(user, 'tasks.manage')
+  if (data.assigneeId && data.assigneeId !== user.userId && !isManagerial) {
+    return jsonError('You do not have permission to assign tasks to other team members', 403)
+  }
+  const effectiveAssignee = data.assigneeId ?? (!isManagerial ? user.userId : undefined)
+  if (effectiveAssignee) {
+    const emp = await db.employee.findUnique({ where: { id: effectiveAssignee } })
     if (!emp || !emp.isActive) return json({ error: 'Assignee not found' }, 404)
   }
   const task = await db.task.create({
     data: {
       title: data.title, description: data.description,
-      projectId: data.projectId, assigneeId: data.assigneeId, createdById: user.userId,
+      projectId: data.projectId, assigneeId: effectiveAssignee, createdById: user.userId,
       priority: data.priority, dueDate: data.dueDate ? new Date(data.dueDate) : null,
     },
   })

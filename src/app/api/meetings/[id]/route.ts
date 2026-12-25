@@ -15,6 +15,7 @@ const updateSchema = z.object({
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireStaff(req)
   if (error) return error
+  if (!can(user, 'meetings.manage')) return jsonError('You do not have permission to update meetings', 403)
   const { id } = await ctx.params
   const { data, error: vErr } = await parseBody(req, updateSchema)
   if (vErr) return vErr

@@ -267,7 +267,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
   // Web division
   [R.WEB_DEVELOPER]: [
     'projects.read', 'packages.read', 'deliverables.read', 'tasks.work', 'meetings.manage',
-    'search.global', 'deliverables.markShot', 'deliverables.markFootage', 'deliverables.edit',
+    'search.global',
   ],
 }
 

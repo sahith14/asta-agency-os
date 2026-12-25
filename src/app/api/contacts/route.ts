@@ -32,6 +32,7 @@ const createSchema = z.object({
 export async function POST(req: NextRequest) {
   const { user, error } = await requireStaff(req)
   if (error) return error
+  if (!can(user, 'contacts.manage')) return jsonError('You do not have permission to create contacts', 403)
   const { data, error: vErr } = await parseBody(req, createSchema)
   if (vErr) return vErr
   const contact = await db.contact.create({ data: { ...data, createdById: user.userId } })

@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireStaff, audit, json, jsonError } from '@/lib/auth'
-import { parseBody } from '@/lib/rbac'
+import { can, parseBody } from '@/lib/rbac'
 
 const updateSchema = z.object({
   name: z.string().min(1).max(120).optional(),
@@ -16,8 +16,9 @@ const updateSchema = z.object({
 
 /** Staff fetch of a single CRM contact. */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const { error } = await requireStaff(req)
+  const { user, error } = await requireStaff(req)
   if (error) return error
+  if (!can(user, 'contacts.manage')) return jsonError('You do not have access to contacts', 403)
   const { id } = await ctx.params
   const contact = await db.contact.findUnique({ where: { id } })
   if (!contact) return jsonError('Contact not found', 404)
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireStaff(req)
   if (error) return error
-  if (!['OWNER', 'CLIENT_MANAGER', 'SUPPORT_FINANCE'].includes(user.role)) return jsonError('You do not have permission to update contacts', 403)
+  if (!can(user, 'contacts.manage')) return jsonError('You do not have permission to update contacts', 403)
   const { id } = await ctx.params
   const { data, error: vErr } = await parseBody(req, updateSchema)
   if (vErr) return vErr
@@ -41,7 +42,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireStaff(req)
   if (error) return error
-  if (!['OWNER', 'CLIENT_MANAGER'].includes(user.role)) return jsonError('You do not have permission to delete contacts', 403)
+  if (!can(user, 'contacts.manage')) return jsonError('You do not have permission to delete contacts', 403)
   const { id } = await ctx.params
   const contact = await db.contact.findUnique({ where: { id } })
   if (!contact) return jsonError('Contact not found', 404)

@@ -8,14 +8,17 @@ import { parseBody } from '@/lib/rbac'
 const resetSchema = z.object({ newPassword: z.string().min(10).max(200).optional() })
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const { user, error } = await requireRole(req, ['OWNER'])
+  const { user, error } = await requireRole(req, ['OWNER', 'AGENCY_ADMIN'])
   if (error) return error
   const { id } = await ctx.params
   const { data, error: vErr } = await parseBody(req, resetSchema)
   if (vErr) return vErr
 
-  const employee = await db.employee.findUnique({ where: { id } })
+  const employee = await db.employee.findUnique({ where: { id }, include: { extraRoles: { select: { role: true } } } })
   if (!employee) return jsonError('Team member not found', 404)
+  if ((employee.role === 'OWNER' || employee.extraRoles.some(er => er.role === 'OWNER')) && !user.roles.includes('OWNER')) {
+    return jsonError('Only an Owner can reset an Owner password', 403)
+  }
 
   const { hashPassword, generateToken } = await import('@/lib/auth')
   const newPassword = data.newPassword ?? generateToken().slice(0, 16)

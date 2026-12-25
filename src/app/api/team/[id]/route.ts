@@ -32,8 +32,27 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   const { data, error: vErr } = await parseBody(req, updateSchema)
   if (vErr) return vErr
 
-  const employee = await db.employee.findUnique({ where: { id } })
+  const employee = await db.employee.findUnique({ where: { id }, include: { extraRoles: { select: { role: true } } } })
   if (!employee) return jsonError('Team member not found', 404)
+
+  const callerIsOwner = user.roles.includes('OWNER')
+  const targetIsOwner = employee.role === 'OWNER' || employee.extraRoles.some(er => er.role === 'OWNER')
+  const targetIsAgencyAdmin = employee.role === 'AGENCY_ADMIN' || employee.extraRoles.some(er => er.role === 'AGENCY_ADMIN')
+
+  // Privilege escalation protection: non-OWNER admins cannot modify OWNER accounts,
+  // grant OWNER / AGENCY_ADMIN roles, or demote/deactivate AGENCY_ADMIN peers.
+  if (!callerIsOwner) {
+    if (targetIsOwner) return jsonError('Only an Owner can modify an Owner account', 403)
+    if (data.role === 'OWNER' || data.extraRoles?.includes('OWNER')) {
+      return jsonError('Only an Owner can grant the Owner role', 403)
+    }
+    if (data.role === 'AGENCY_ADMIN' || data.extraRoles?.includes('AGENCY_ADMIN')) {
+      return jsonError('Only an Owner can grant the Agency Admin role', 403)
+    }
+    if (targetIsAgencyAdmin && ((data.role && data.role !== employee.role) || data.isActive === false)) {
+      return jsonError('Only an Owner can change or deactivate an Agency Admin account', 403)
+    }
+  }
 
   // Safety: cannot demote or deactivate the last active OWNER
   if ((data.role && data.role !== 'OWNER' && employee.role === 'OWNER') || (data.isActive === false && employee.role === 'OWNER')) {
@@ -94,8 +113,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const { data, error: vErr } = await parseBody(req, resetSchema)
   if (vErr) return vErr
 
-  const employee = await db.employee.findUnique({ where: { id } })
+  const employee = await db.employee.findUnique({ where: { id }, include: { extraRoles: { select: { role: true } } } })
   if (!employee) return jsonError('Team member not found', 404)
+  if ((employee.role === 'OWNER' || employee.extraRoles.some(er => er.role === 'OWNER')) && !user.roles.includes('OWNER')) {
+    return jsonError('Only an Owner can reset an Owner password', 403)
+  }
 
   const newPassword = data.newPassword ?? generateToken().slice(0, 16)
   await db.employee.update({
@@ -116,9 +138,13 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
   const { user, error } = await requireRole(req, ADMIN_ROLES)
   if (error) return error
   const { id } = await ctx.params
-  const employee = await db.employee.findUnique({ where: { id } })
+  const employee = await db.employee.findUnique({ where: { id }, include: { extraRoles: { select: { role: true } } } })
   if (!employee) return jsonError('Team member not found', 404)
 
+  const targetIsOwner = employee.role === 'OWNER' || employee.extraRoles.some(er => er.role === 'OWNER')
+  if (targetIsOwner && !user.roles.includes('OWNER')) {
+    return jsonError('Only an Owner can deactivate an Owner account', 403)
+  }
   if (employee.role === 'OWNER' && employee.isActive) {
     const ownerCount = await db.employee.count({ where: { role: 'OWNER', isActive: true } })
     if (ownerCount <= 1) return jsonError('Cannot deactivate the last active Owner — promote another team member to Owner first', 403)

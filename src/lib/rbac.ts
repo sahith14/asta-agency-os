@@ -148,7 +148,7 @@ export async function requireEmployee(): Promise<AuthUser> {
 /** Throw-style role guard: `const user = await requireRole([ROLES.FOUNDER])`. */
 export async function requireRole(roles: readonly string[]): Promise<AuthUser> {
   const user = await requireEmployee()
-  if (!roles.includes(user.role)) {
+  if (!user.roles.some(r => roles.includes(r))) {
     throw new ApiError(403, 'You do not have permission to perform this action', 'FORBIDDEN')
   }
   return user
@@ -189,23 +189,26 @@ const MODULE_ROLES: Record<string, readonly string[]> = {
 
 export function requireModule(user: AuthUser, moduleKey: string): void {
   const allowed = MODULE_ROLES[moduleKey] ?? [ROLES.FOUNDER]
-  if (!allowed.includes(user.role)) {
+  if (!user.roles.some(r => allowed.includes(r))) {
     throw new ApiError(403, `You do not have access to the ${moduleKey} module`, 'FORBIDDEN')
   }
 }
 
 /**
  * Internal project-read scoping (used by scopedProjectOr404):
- *  - FOUNDER: always.
- *  - WEB_DEVELOPER: only projects assigned to them.
- *  - Other staff roles (CLIENT_MANAGER, SUPPORT_FINANCE, …): allowed.
+ *  - FOUNDER / global readers: always.
+ *  - WEB_DEVELOPER (only if no global read role): only projects they manage.
+ *  - Other staff roles: allowed.
  */
 export async function canReadProject(
   user: AuthUser,
-  project: { id: string; clientId: string | null; assignedToId: string | null },
+  project: { id: string; clientId: string | null; managerId?: string | null; assignedToId?: string | null },
 ): Promise<boolean> {
   if (isFounder(user)) return true
-  if (user.role === ROLES.WEB_DEVELOPER) return project.assignedToId === user.userId
+  const ownerId = project.managerId ?? project.assignedToId ?? null
+  if (user.roles.includes(ROLES.WEB_DEVELOPER) && !user.roles.some(r => r !== ROLES.WEB_DEVELOPER)) {
+    return ownerId === user.userId
+  }
   return true
 }
 

@@ -23,6 +23,9 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 
   const task = await db.task.findUnique({ where: { id } })
   if (!task) return jsonError('Task not found', 404)
+  if (!can(user, 'tasks.manage') && task.assigneeId !== user.userId && task.createdById !== user.userId) {
+    return jsonError('You do not have access to comment on this task', 403)
+  }
   if (data.projectId) {
     const project = await db.project.findUnique({ where: { id: data.projectId } })
     if (!project) return jsonError('Selected project not found', 404)
@@ -35,11 +38,15 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   const updateData: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(data)) {
     if (!isManagerial && !['status', 'description'].includes(k)) continue
-    updateData[k] = v
+    if (k === 'dueDate') {
+      updateData.dueDate = v === undefined ? undefined : v ? new Date(v as string) : null
+    } else {
+      updateData[k] = v
+    }
   }
   const updated = await db.task.update({
     where: { id },
-    data: { ...updateData, dueDate: data.dueDate === undefined ? undefined : data.dueDate ? new Date(data.dueDate) : null },
+    data: updateData,
   })
   await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'TASK_UPDATED', 'Task', id, `Updated task "${updated.title}" (${updated.status})`)
   return json({ task: updated })
@@ -68,6 +75,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (vErr) return vErr
   const task = await db.task.findUnique({ where: { id } })
   if (!task) return jsonError('Task not found', 404)
+  if (!can(user, 'tasks.manage') && task.assigneeId !== user.userId && task.createdById !== user.userId) {
+    return jsonError('You do not have access to comment on this task', 403)
+  }
   const comment = await db.taskComment.create({ data: { taskId: id, authorId: user.userId, body: data.body } })
   await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'TASK_COMMENT', 'Task', id, `Commented on task "${task.title}"`)
   if (task.assigneeId && task.assigneeId !== user.userId) {

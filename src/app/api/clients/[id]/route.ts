@@ -2,12 +2,30 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireStaff, audit, json, jsonError } from '@/lib/auth'
-import { can, parseBody } from '@/lib/rbac'
+import { can, anyGlobalReader, parseBody } from '@/lib/rbac'
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireStaff(req)
   if (error) return error
   const { id } = await ctx.params
+  const hasGlobal = anyGlobalReader(user.roles) || can(user, 'clients.read') || can(user, 'clients.manage') || can(user, 'clients.billing')
+  if (!hasGlobal) {
+    const assigned = await db.project.findFirst({
+      where: {
+        clientId: id,
+        OR: [
+          { managerId: user.userId },
+          { tasks: { some: { assigneeId: user.userId } } },
+          { deliverables: { some: { OR: [
+            { editorId: user.userId }, { videographerId: user.userId }, { writerId: user.userId },
+            { dopId: user.userId }, { photographerId: user.userId }, { qcReviewerId: user.userId }, { socialManagerId: user.userId },
+          ] } } },
+        ],
+      },
+      select: { id: true },
+    })
+    if (!assigned) return jsonError('You do not have access to this client', 403)
+  }
   const client = await db.client.findUnique({
     where: { id },
     include: {
@@ -16,6 +34,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     },
   })
   if (!client) return jsonError('Client not found', 404)
+  if (!can(user, 'clients.billing') && !can(user, 'clients.manage') && !can(user, 'finance.read')) {
+    return json({ client: { ...client, billingEmail: null, billingAddress: null, _count: { invoices: 0 } } })
+  }
   return json({ client })
 }
 

@@ -25,7 +25,9 @@ async function loadProjectForUser(id: string, user: { userId: string; role: stri
   const shootAssigned = await db.shootAssignment.findFirst({ where: { employeeId: user.userId, session: { projectId: id } } })
   const assigned =
     project.managerId === user.userId ||
-    project.deliverables.some(d => d.editorId === user.userId || d.videographerId === user.userId) ||
+    project.deliverables.some(d =>
+      [d.editorId, d.videographerId, d.writerId, d.dopId, d.photographerId, d.qcReviewerId, d.socialManagerId].includes(user.userId),
+    ) ||
     project.tasks.some(t => t.assigneeId === user.userId) ||
     !!shootAssigned
   if (assigned) return { project, forbidden: false }
@@ -122,7 +124,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   if (data.clientId && data.clientId !== existing.clientId) {
     await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'PROJECT_UPDATED', 'Project', id, `Reassigned project ${project.name} (${project.reference}) to a different client`)
   }
-  if (data.managerId && data.managerId !== user.userId) {
+  if (data.managerId && data.managerId !== existing.managerId && data.managerId !== user.userId) {
     await notify('EMPLOYEE', data.managerId, 'PROJECT_ASSIGNED', `You are now the project manager for ${project.name}`, undefined, `/app/projects/${project.id}`)
   }
   // Strip money from the response for non-founders (same policy as GET).
@@ -151,6 +153,10 @@ export async function DELETE(req: NextRequest, ctx: { params: Promise<{ id: stri
     },
   })
   if (!project) return jsonError('Project not found', 404)
+  const expenseCount = await db.productionExpense.count({ where: { projectId: id } })
+  if (expenseCount > 0 && !can(user, 'finance.manage')) {
+    return jsonError('This project has recorded expenses. Only finance leadership can delete it — archive it instead.', 403)
+  }
 
   await db.$transaction(async tx => {
     // Keep financial + cross-referenced records, but detach them

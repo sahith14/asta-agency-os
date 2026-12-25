@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const { skip, take } = getPagination(url)
   const department = url.searchParams.get('department')
   const search = url.searchParams.get('q')?.trim()
-  const includeInactive = url.searchParams.get('includeInactive') === '1' && user.roles.includes('OWNER')
+  const includeInactive = url.searchParams.get('includeInactive') === '1' && can(user, 'team.manage')
 
   const where = {
     ...(includeInactive ? {} : { isActive: true }),
@@ -86,6 +86,14 @@ export async function POST(req: NextRequest) {
   if (!can(user, 'team.manage')) return jsonError('Only the Founder or an authorised Super Admin can create employee accounts', 403)
   const { data, error: vErr } = await parseBody(req, createSchema)
   if (vErr) return vErr
+
+  const callerIsOwner = user.roles.includes('OWNER')
+  if ((data.role === 'OWNER' || data.extraRoles.includes('OWNER')) && !callerIsOwner) {
+    return jsonError('Only an Owner can create or assign the Owner role', 403)
+  }
+  if ((data.role === 'AGENCY_ADMIN' || data.extraRoles.includes('AGENCY_ADMIN')) && !callerIsOwner) {
+    return jsonError('Only an Owner can grant the Agency Admin role', 403)
+  }
 
   const email = data.email.toLowerCase().trim()
   const existing = await db.employee.findUnique({ where: { email } })
