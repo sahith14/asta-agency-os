@@ -28,6 +28,7 @@ const MONO_NAV = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
   { href: '/services', label: 'Services' },
+  { href: '/pricing', label: 'Pricing' },
   { href: '/portfolio', label: 'Work' },
   { href: '/contact', label: 'Contact' },
 ]

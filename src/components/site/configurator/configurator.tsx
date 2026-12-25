@@ -19,6 +19,14 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { useConfigurator, type ConfiguratorAnswers } from './configurator-store'
 import { site } from '@/lib/site-content'
+import { useMarket } from '@/components/site/pricing/market-store'
+import { MarketSelector } from '@/components/site/pricing/pricing-ui'
+import {
+  DEFAULT_PRICING_CATALOG,
+  findReferenceItemForEnquiryService,
+  formatStartingPrice,
+  type PricingCatalog,
+} from '@/lib/public-pricing'
 
 /* House easing — matches the site-wide motion language */
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -69,7 +77,8 @@ const PLATFORMS = ['Instagram', 'TikTok', 'YouTube', 'Website', 'In-store / venu
 const FOOTAGE = ['Under 1 hour', '1–5 hours', '5+ hours', 'A mix of clips']
 const EDITING_NEEDS = ['Storytelling & pacing', 'Colour grading', 'Sound cleanup & mix', 'Subtitles & captions', 'Motion graphics', 'Platform-ready versions']
 const OTHER_FOCUS = ['Website', 'Video', 'Photography', 'Strategy / consulting', 'Not sure yet']
-const BUDGETS = ['Under £2,000', '£2,000 – £5,000', '£5,000 – £10,000', '£10,000+', 'Not sure yet']
+const BUDGETS_GB = ['Under £500', '£500 – £1,500', '£1,500 – £3,000', '£3,000+', 'Not sure yet']
+const BUDGETS_IN = ['Under ₹25,000', '₹25,000 – ₹75,000', '₹75,000 – ₹1,50,000', '₹1,50,000+', 'Not sure yet']
 const TIMINGS = ['As soon as possible', 'Within 1–3 months', 'Within 3–6 months', 'Just exploring for now']
 
 const STEP_TITLES = ['Service', 'Goal', 'Scope', 'Budget & timing', 'Project info', 'Contact', 'Review']
@@ -158,7 +167,21 @@ const inputCls =
 /* ── The modal ────────────────────────────────────────────────────────────── */
 export function ProjectConfigurator() {
   const { open, step, answers, openedAt, setStep, patch, closeConfigurator, reset } = useConfigurator()
+  const { market } = useMarket()
+  const [catalog, setCatalog] = useState<PricingCatalog>(DEFAULT_PRICING_CATALOG)
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    fetch('/api/pricing')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (d?.catalog) setCatalog(d.catalog) })
+      .catch(() => {})
+  }, [open])
+
+  const selectedApiService = SERVICES.find(s => s.id === answers.serviceId)?.api ?? null
+  const referenceItem = selectedApiService ? findReferenceItemForEnquiryService(catalog, selectedApiService) : null
+  const regionalBudgets = market === 'IN' ? BUDGETS_IN : BUDGETS_GB
   const [error, setError] = useState<string | null>(null)
   const [reference, setReference] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -241,6 +264,10 @@ export function ProjectConfigurator() {
     if (a.scopeFootage) scope.push(`Footage: ${a.scopeFootage}`)
     if (a.scopeEditingNeeds.length) scope.push(`Editing needs: ${a.scopeEditingNeeds.join(', ')}`)
     if (scope.length) lines.push(`Scope — ${scope.join(' · ')}`)
+    lines.push(`Market: ${market === 'IN' ? 'India (INR)' : 'United Kingdom (GBP)'}`)
+    if (referenceItem) {
+      lines.push(`Indicative reference (not a quote): ${formatStartingPrice(referenceItem, market)}`)
+    }
     lines.push(`Budget (self-reported, not a quote): ${a.budget ?? '—'}`)
     lines.push(`Timing: ${a.timing ?? '—'}`)
     if (a.url.trim()) lines.push(`Reference link: ${a.url.trim()}`)
@@ -370,6 +397,10 @@ export function ProjectConfigurator() {
             >
               {step === 1 && (
                 <StepShell title="What do you need?" hint="Pick the closest match — you can refine it later.">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <span className="eyebrow text-muted-foreground">Pricing region</span>
+                    <MarketSelector variant="dark" showSuggestion={false} />
+                  </div>
                   <div className="grid gap-6 sm:grid-cols-3 sm:gap-3">
                     {SERVICE_GROUPS.map(g => (
                       <div
@@ -405,6 +436,16 @@ export function ProjectConfigurator() {
                       Multiple services / something else
                     </OptionCard>
                   </div>
+                  {referenceItem && (
+                    <div className="mt-5 rounded-xl border border-border bg-card/70 p-3.5 text-xs text-muted-foreground" data-testid="configurator-starting-price">
+                      <p className="font-mono text-sm font-semibold text-foreground">
+                        {formatStartingPrice(referenceItem, market)}
+                      </p>
+                      <p className="mt-1">
+                        Indicative {market === 'IN' ? 'India (INR)' : 'UK (GBP)'} starting estimate for {referenceItem.name} — final quotations depend on scope and deliverables.
+                      </p>
+                    </div>
+                  )}
                   {answers.serviceId && (
                     <div className="mt-6">
                       <p className="eyebrow mb-3 text-muted-foreground">Also interested in (optional)</p>
@@ -570,9 +611,17 @@ export function ProjectConfigurator() {
                   title="Budget & timing"
                   hint="Budget ranges are self-reported to help us tailor a proposal — they are not prices and nothing is charged here."
                 >
-                  <p className="eyebrow mb-3 text-muted-foreground">Comfortable budget range</p>
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="eyebrow text-muted-foreground">Comfortable budget range</p>
+                    <MarketSelector variant="dark" showSuggestion={false} />
+                  </div>
+                  {referenceItem && (
+                    <p className="mb-4 rounded-lg border border-border bg-card/60 px-3 py-2 text-xs text-muted-foreground">
+                      Indicative reference: <strong className="font-mono text-foreground">{formatStartingPrice(referenceItem, market)}</strong> (starting estimate only, not a quote).
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 gap-2.5">
-                    {BUDGETS.map(b => (
+                    {regionalBudgets.map(b => (
                       <OptionCard key={b} selected={answers.budget === b} onClick={() => patch({ budget: b })}>
                         {b}
                       </OptionCard>
@@ -689,6 +738,10 @@ export function ProjectConfigurator() {
                 <StepShell title="Review your brief" hint="Check everything — use Edit to go back to any step.">
                   <div className="grid" data-testid="configurator-review">
                     <ReviewRow label="Service" value={SERVICES.find(s => s.id === answers.serviceId)?.label ?? '—'} step={1} />
+                    <ReviewRow label="Market" value={market === 'IN' ? 'India (INR ₹)' : 'United Kingdom (GBP £)'} step={1} />
+                    {referenceItem && (
+                      <ReviewRow label="Starting ref." value={`${formatStartingPrice(referenceItem, market)} (estimate only)`} step={4} />
+                    )}
                     {answers.alsoInterested.length > 0 && (
                       <ReviewRow
                         label="Also interested"

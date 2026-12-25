@@ -15,7 +15,7 @@ import { CurrencyToggle } from '@/components/currency-toggle'
 import {
   LayoutDashboard, Users, UserCircle, Briefcase, Clapperboard, Package, Film, CalendarDays,
   ListChecks, Wallet, BarChart3, Bell, Settings, Search, Menu, LogOut, ScrollText,
-  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox,
+  Wrench, MonitorSmartphone, Loader2, Images, PenLine, MessageSquare, Inbox, Tag,
 } from 'lucide-react'
 
 export interface Me {
@@ -85,6 +85,7 @@ const NAV: Array<{ section: string; items: Array<{ href: string; label: string; 
       { href: '/app/notifications', label: 'Notifications', icon: Bell, roles: [ALL] },
       { href: '/app/audit', label: 'Audit Log', icon: ScrollText, roles: ['OWNER', 'AGENCY_ADMIN'] },
       { href: '/app/portfolio', label: 'Site Portfolio', icon: Images, roles: ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'] },
+      { href: '/app/pricing', label: 'Public Pricing', icon: Tag, roles: ['OWNER', 'AGENCY_ADMIN'] },
       { href: '/app/settings', label: 'Settings', icon: Settings, roles: ['OWNER', 'AGENCY_ADMIN'] },
     ],
   },

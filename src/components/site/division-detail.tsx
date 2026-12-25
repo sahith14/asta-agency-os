@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check } from 'lucide-react'
 import { publicFileExists } from '@/lib/site-media'
 import { site, type SiteDivision } from '@/lib/site-content'
+import type { PricingCategory } from '@/lib/public-pricing'
+import { CategoryStartingPrices } from '@/components/site/pricing/pricing-ui'
 
 /**
  * Shared detailed public page for one service division — monochrome system
@@ -10,7 +12,15 @@ import { site, type SiteDivision } from '@/lib/site-content'
  * deliverables, real package price strings, indicative-pricing note); the
  * enquiry CTA leads to /contact and the packages block deep-links to /#packages.
  */
-export function DivisionDetail({ division }: { division: SiteDivision }) {
+export function DivisionDetail({
+  division,
+  pricingCategory,
+  pricingDisclaimer,
+}: {
+  division: SiteDivision
+  pricingCategory?: PricingCategory
+  pricingDisclaimer?: string
+}) {
   const packages =
     division.slug === 'web-development'
       ? site.packages.web
@@ -133,41 +143,45 @@ export function DivisionDetail({ division }: { division: SiteDivision }) {
         </div>
       </section>
 
-      {/* Packages for this division */}
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-20" aria-labelledby="division-packages-heading">
-        <p className="mono-label flex items-center gap-3 text-white/55">
-          <span aria-hidden="true" className="mono-hairline h-px w-12" />
-          Packages
-        </p>
-        <h2 id="division-packages-heading" className="mt-6 text-[clamp(1.8rem,3.4vw,2.8rem)] font-light leading-[1.14] tracking-[-0.02em]">
-          Indicative packages
-        </h2>
-        <p className="mt-5 max-w-2xl text-pretty leading-[1.8] text-white/60">{site.packages.intro}</p>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {packages.map(p => (
-            <div
-              key={p.name}
-              className="flex flex-col border border-white/10 p-6 transition-[border-color] duration-500 hover:border-white/30"
-            >
-              <h3 className="text-[0.95rem] font-medium text-white">{p.name}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-white/45">{p.forWhom}</p>
-              <ul className="mt-5 flex-1 space-y-2 border-t border-white/10 pt-5">
-                {p.includes.map(i => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-white/65">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/60" aria-hidden="true" />
-                    <span>{i}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-6 border-t border-white/10 pt-4">
-                <p className="font-mono text-[0.85rem] tracking-[0.02em] text-white">{p.price}</p>
-                <p className="mt-1 text-xs text-white/40">{p.recurring}</p>
+      {/* Starting-from pricing for this division (DB-backed) */}
+      {pricingCategory && pricingDisclaimer ? (
+        <CategoryStartingPrices category={pricingCategory} disclaimer={pricingDisclaimer} variant="light" />
+      ) : (
+        <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-12 lg:py-20" aria-labelledby="division-packages-heading">
+          <p className="mono-label flex items-center gap-3 text-white/55">
+            <span aria-hidden="true" className="mono-hairline h-px w-12" />
+            Packages
+          </p>
+          <h2 id="division-packages-heading" className="mt-6 text-[clamp(1.8rem,3.4vw,2.8rem)] font-light leading-[1.14] tracking-[-0.02em]">
+            Indicative packages
+          </h2>
+          <p className="mt-5 max-w-2xl text-pretty leading-[1.8] text-white/60">{site.packages.intro}</p>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {packages.map(p => (
+              <div
+                key={p.name}
+                className="flex flex-col border border-white/10 p-6 transition-[border-color] duration-500 hover:border-white/30"
+              >
+                <h3 className="text-[0.95rem] font-medium text-white">{p.name}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-white/45">{p.forWhom}</p>
+                <ul className="mt-5 flex-1 space-y-2 border-t border-white/10 pt-5">
+                  {p.includes.map(i => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-white/65">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/60" aria-hidden="true" />
+                      <span>{i}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-6 border-t border-white/10 pt-4">
+                  <p className="font-mono text-[0.85rem] tracking-[0.02em] text-white">{p.price}</p>
+                  <p className="mt-1 text-xs text-white/40">{p.recurring}</p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-8 text-xs leading-relaxed text-white/40">{site.packages.note}</p>
-      </section>
+            ))}
+          </div>
+          <p className="mt-8 text-xs leading-relaxed text-white/40">{site.packages.note}</p>
+        </section>
+      )}
 
       {/* CTA */}
       <section className="border-t border-white/10 bg-white/[0.015]" aria-labelledby="division-cta-heading">

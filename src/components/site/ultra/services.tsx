@@ -21,17 +21,12 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { site } from '@/lib/site-content'
 import { useConfigurator } from '@/components/site/configurator/configurator-store'
-import { cn } from '@/lib/utils'
+import { HomePricingPreview } from '@/components/site/pricing/pricing-ui'
+import type { PricingCatalog } from '@/lib/public-pricing'
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
-const PACKAGE_COLUMNS = [
-  { label: 'Web', packs: site.packages.web },
-  { label: 'Video', packs: site.packages.video },
-  { label: 'Editing', packs: site.packages.editing },
-] as const
-
-export function UltraServices() {
+export function UltraServices({ catalog }: { catalog: PricingCatalog }) {
   const reduced = useReducedMotion()
   const openConfigurator = useConfigurator(s => s.openConfigurator)
 
@@ -125,56 +120,8 @@ export function UltraServices() {
           ))}
         </div>
 
-        {/* ── packages & pricing (#packages — deep-linked) ──────────────── */}
-        <div id="packages" className="mt-20 scroll-mt-28 lg:mt-24">
-          <motion.header
-            {...reveal(0)}
-            className="flex flex-wrap items-end justify-between gap-6 border-t-2 border-black pt-10"
-          >
-            <h3 className="text-[clamp(1.9rem,4vw,3.4rem)] leading-none">
-              PACKAGES &amp; PRICING<span className="text-black/30">.</span>
-            </h3>
-            <p className="max-w-xl text-pretty text-xs leading-relaxed text-black/50 sm:text-sm">
-              {site.packages.intro}
-            </p>
-          </motion.header>
-
-          <div className="mt-10 grid gap-10 lg:grid-cols-3 lg:gap-x-12">
-            {PACKAGE_COLUMNS.map((column, ci) => (
-              <motion.div key={column.label} {...reveal(ci * 0.08)}>
-                <p className="mono-label flex items-center justify-between text-black/55">
-                  <span>{column.label.toUpperCase()}</span>
-                  <span className="text-black/35">{`PKG.0${ci + 1}`}</span>
-                </p>
-                <ul className="mt-4 border-t-2 border-black">
-                  {column.packs.map(pack => (
-                    <li
-                      key={pack.name}
-                      className="flex items-start justify-between gap-x-8 gap-y-2 border-b border-black/15 py-5"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[0.9rem] font-semibold leading-snug">{pack.name}</p>
-                        <p className="mt-1 text-[0.75rem] leading-relaxed text-black/50">
-                          {pack.forWhom}
-                        </p>
-                      </div>
-                      <p
-                        className={cn(
-                          'shrink-0 whitespace-nowrap pt-0.5 font-mono text-[0.78rem]',
-                          pack.price === 'Custom quote' ? 'text-black/45' : 'font-bold'
-                        )}
-                      >
-                        {pack.price}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
-
-          <p className="mt-8 text-[0.7rem] leading-relaxed text-black/45">{site.packages.note}</p>
-        </div>
+        {/* ── starting-from pricing preview (#packages — deep-linked) ────── */}
+        <HomePricingPreview catalog={catalog} />
       </div>
     </section>
   )

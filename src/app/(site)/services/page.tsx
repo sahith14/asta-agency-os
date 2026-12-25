@@ -3,6 +3,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check } from 'lucide-react'
 import { site } from '@/lib/site-content'
+import { loadPricingCatalog } from '@/lib/public-pricing-server'
+import { ServicesOverviewPricing } from '@/components/site/pricing/pricing-ui'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Services',
@@ -16,7 +20,8 @@ export const metadata: Metadata = {
  * site.divisions; each division carries its grayscale photograph, its
  * dedicated page link and a deep-link into the home configurator.
  */
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const catalog = await loadPricingCatalog(false)
   return (
     <div className="site-mono relative bg-black text-white">
       {/* masthead */}
@@ -129,6 +134,8 @@ export default function ServicesPage() {
           </div>
         </section>
       ))}
+
+      <ServicesOverviewPricing catalog={catalog} />
 
       {/* closing CTA */}
       <section className="border-t border-white/10" aria-labelledby="svc-cta-heading">

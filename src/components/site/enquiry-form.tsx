@@ -11,6 +11,14 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Loader2, CheckCircle2, ShieldQuestion } from 'lucide-react'
 import { site } from '@/lib/site-content'
+import { useMarket } from '@/components/site/pricing/market-store'
+import { MarketSelector } from '@/components/site/pricing/pricing-ui'
+import {
+  DEFAULT_PRICING_CATALOG,
+  findReferenceItemForEnquiryService,
+  formatStartingPrice,
+  type PricingCatalog,
+} from '@/lib/public-pricing'
 
 type Status = 'idle' | 'submitting' | 'success' | 'error'
 
@@ -27,11 +35,28 @@ export function EnquiryForm() {
   const [consent, setConsent] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', phone: '', companyName: '', message: '' })
 
+  const { market, setMarket } = useMarket()
+  const [catalog, setCatalog] = useState<PricingCatalog>(DEFAULT_PRICING_CATALOG)
+
   useEffect(() => {
     // Timestamp used server-side as a submit-speed spam trap (client clock only;
     // the server treats implausible values as spam, never as truth).
     mountedAt.current = Date.now()
-  }, [])
+    // Pre-fill service & market from deep links (e.g. /pricing → /contact?service=...&market=IN)
+    const params = new URLSearchParams(window.location.search)
+    const qsMarket = params.get('market')
+    if (qsMarket === 'IN' || qsMarket === 'GB') setMarket(qsMarket)
+    const qsService = params.get('service')
+    if (qsService && (site.contact.services as readonly string[]).includes(qsService)) {
+      setService(qsService)
+    }
+    fetch('/api/pricing')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (d?.catalog) setCatalog(d.catalog) })
+      .catch(() => {})
+  }, [setMarket])
+
+  const referenceItem = service ? findReferenceItemForEnquiryService(catalog, service) : null
 
   function set<K extends keyof typeof form>(key: K, value: string) {
     setForm(f => ({ ...f, [key]: value }))
@@ -61,6 +86,10 @@ export function EnquiryForm() {
     setStatus('submitting')
     try {
       const honeypotEl = e.currentTarget.elements.namedItem('website') as HTMLInputElement | null
+      const refNote = referenceItem
+        ? `[Market: ${market === 'IN' ? 'India (INR)' : 'United Kingdom (GBP)'} · Indicative: ${formatStartingPrice(referenceItem, market)} — not a guaranteed quote]\n\n`
+        : `[Market: ${market === 'IN' ? 'India (INR)' : 'United Kingdom (GBP)'}]\n\n`
+      const messageWithContext = `${refNote}${form.message.trim()}`.slice(0, 4000)
       const res = await fetch('/api/enquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -70,7 +99,7 @@ export function EnquiryForm() {
           phone: form.phone.trim() || undefined,
           companyName: form.companyName.trim() || undefined,
           service,
-          message: form.message.trim(),
+          message: messageWithContext,
           contactMethod,
           consent: true,
           website: honeypotEl?.value ?? '',
@@ -166,8 +195,11 @@ export function EnquiryForm() {
         </div>
       </div>
 
-      <div className="mt-5 space-y-1.5">
-        <Label htmlFor="ef-service">Interested service *</Label>
+      <div className="mt-5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Label htmlFor="ef-service">Interested service *</Label>
+          <MarketSelector variant="dark" showSuggestion={false} />
+        </div>
         <Select value={service} onValueChange={v => { setService(v); setFieldErrors(e => ({ ...e, service: '' })) }}>
           <SelectTrigger id="ef-service" aria-invalid={!!fieldErrors.service} className="w-full">
             <SelectValue placeholder="Choose a service…" />
@@ -178,6 +210,13 @@ export function EnquiryForm() {
             ))}
           </SelectContent>
         </Select>
+        {referenceItem && (
+          <p className="border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground" data-testid="enquiry-starting-price">
+            Indicative reference ({market === 'IN' ? 'India' : 'United Kingdom'}):{' '}
+            <strong className="font-mono text-foreground">{formatStartingPrice(referenceItem, market)}</strong>{' '}
+            — starting estimate only, not a guaranteed quotation.
+          </p>
+        )}
         {fieldErrors.service && <p className="text-xs text-destructive">{fieldErrors.service}</p>}
       </div>
 
