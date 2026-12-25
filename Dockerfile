@@ -55,6 +55,7 @@ COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/scripts/seed-production.mjs ./scripts/seed-production.mjs
 COPY docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh
 

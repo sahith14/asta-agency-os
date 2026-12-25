@@ -10,5 +10,8 @@ set -e
 echo "[entrypoint] Applying Prisma schema to $DATABASE_URL (non-destructive)..."
 bunx prisma db push --skip-generate
 
+echo "[entrypoint] Running clean production seed (portfolio + single Founder only, idempotent)..."
+bun scripts/seed-production.mjs
+
 echo "[entrypoint] Starting AgencyOS on port ${PORT:-3000}..."
 exec bun server.js
