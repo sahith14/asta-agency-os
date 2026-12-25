@@ -74,7 +74,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       await db.$transaction([
         db.videoVersion.update({
           where: { id: version.id },
-          data: { reviewStatus: 'APPROVED', approvedAt: now, clientFeedback: data.comment?.trim() || null },
+          data: { reviewStatus: 'APPROVED', approvedAt: now },
         }),
         db.videoDeliverable.update({
           where: { id },
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
       await db.$transaction([
         db.videoVersion.update({
           where: { id: version.id },
-          data: { reviewStatus: 'CLIENT_REJECTED', clientFeedback: data.comment?.trim() || null },
+          data: { reviewStatus: 'CLIENT_REJECTED' },
         }),
         db.versionComment.create({
           data: {
