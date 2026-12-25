@@ -151,8 +151,8 @@ export default function OverviewPage() {
   const maxDeptWork = Math.max(1, ...(data.departmentBreakdown ?? []).map(d => d.openWork))
 
   const quickLinks = [
-    { label: 'Clients', href: '/app/clients', icon: Building2 },
-    { label: 'Projects', href: '/app/projects', icon: Briefcase },
+    ...(globalReader ? [{ label: 'Clients', href: '/app/clients', icon: Building2 }] : []),
+    ...(globalReader ? [{ label: 'Projects', href: '/app/projects', icon: Briefcase }] : []),
     { label: 'Video pipeline', href: '/app/video', icon: Film },
     { label: "ASTA's Galaxy", href: '/app/galaxy', icon: Sparkles },
     ...(globalReader ? [{ label: 'Team', href: '/app/team', icon: Users }] : []),
