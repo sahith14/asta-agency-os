@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { api, fmtDate, fmtDateTime, getStoredToken } from '@/lib/client'
 import { anyRoleCan } from '@/lib/rbac-shared'
 import { StageBadge, STAGE_LABELS, REVIEW_STATUS_LABELS, SOCIAL_STATUS_LABELS } from '@/components/pipeline-status'
+import { ReviewLinkManager } from '@/components/review-link-manager'
 import { BRIEF_FIELDS } from '@/lib/brief-schema'
 import { useMe } from '@/components/app-shell'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -91,7 +92,7 @@ interface Deliverable {
   deliveredAt: string | null; deliveryReference: string | null; cancelReason: string | null
   isReplacement: boolean; replacesId: string | null
   createdAt: string; updatedAt: string
-  project: { id: string; name: string; reference: string; client: { id: string; name: string } }
+  project: { id: string; name: string; reference: string; client: { id: string; name: string; contactPhone?: string | null; contactEmail?: string | null } }
   videoProject: { id: string; periodLabel: string | null; agreedVideoCount: number } | null
   videographer: Emp | null; editor: Emp | null; writer: Emp | null; dop: Emp | null
   photographer: Emp | null; qcReviewer: Emp | null; socialManager: Emp | null
@@ -958,6 +959,20 @@ export default function DeliverableWorkspacePage() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {/* Tokenized client review links — no login required for the client */}
+      {isManager && (
+        <ReviewLinkManager
+          deliverableId={d.id}
+          deliverableTitle={d.title}
+          projectName={d.project.name}
+          clientName={d.project.client.name}
+          clientPhone={d.project.client.contactPhone}
+          clientEmail={d.project.client.contactEmail}
+          latestVersionId={d.versions[0]?.id ?? null}
+          isOwner={roles.includes('OWNER')}
+        />
       )}
 
       {/* Client feedback — recorded by the PM / account manager on the client's behalf (no client portal) */}

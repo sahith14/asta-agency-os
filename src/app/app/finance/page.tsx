@@ -4,6 +4,7 @@ import { useEffect, useState, FormEvent } from 'react'
 import { api, fmtDate, fmtMoney } from '@/lib/client'
 import { currencySymbol } from '@/lib/currency'
 import { StatusBadge } from '@/components/status-badge'
+import { MessageDispatchButtons } from '@/components/message-dispatch-buttons'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -23,7 +24,7 @@ import { Wallet, Plus, Loader2, Send, CheckCircle2, Ban, Pencil, Trash2, Receipt
 import { useToast, toast } from '@/hooks/use-toast'
 import { useMe } from '@/components/app-shell'
 
-interface Invoice { id: string; number: string; amount: number; status: string; issuedAt: string | null; dueDate: string | null; notes: string | null; client: { name: string }; project: { name: string; reference: string } | null }
+interface Invoice { id: string; number: string; amount: number; status: string; issuedAt: string | null; dueDate: string | null; notes: string | null; client: { name: string; contactEmail?: string | null; contactPhone?: string | null }; project: { name: string; reference: string } | null }
 interface Expense { id: string; category: string; description: string; amount: number; incurredAt: string; project: { id: string; name: string; reference: string; client: { name: string } } }
 interface Payment { id: string; amount: number; method: string; reference: string | null; notes: string | null; receivedAt: string; client: { id: string; name: string }; invoice: { id: string; number: string; status: string; amount: number } | null }
 interface Summary { projects: Array<{ id: string; name: string; serviceType: string; client: string; budget: number; actual: number; contribution: number; marginPct: number | null; invoiced: number; collected: number; outstanding: number }>; totals: { budget: number; actual: number; invoiced: number; collected: number; outstanding: number; contribution: number } }
@@ -414,6 +415,20 @@ export default function FinancePage() {
                         <div className="flex gap-1.5">
                           {inv.status === 'DRAFT' && <Button size="sm" variant="outline" onClick={() => transition(inv.id, 'send')}><Send className="h-3.5 w-3.5 mr-1" />Send</Button>}
                           {['SENT', 'OVERDUE'].includes(inv.status) && <Button size="sm" variant="outline" onClick={() => transition(inv.id, 'markPaid')}><CheckCircle2 className="h-3.5 w-3.5 mr-1" />Mark paid</Button>}
+                          {['SENT', 'OVERDUE'].includes(inv.status) && (
+                            <MessageDispatchButtons
+                              type="invoice_reminder"
+                              phone={inv.client.contactPhone}
+                              email={inv.client.contactEmail}
+                              context={{
+                                clientName: inv.client.name,
+                                invoiceReference: inv.number,
+                                amountLabel: fmtMoney(inv.amount),
+                                dueDateLabel: inv.dueDate ? fmtDate(inv.dueDate) : null,
+                                projectName: inv.project?.name ?? null,
+                              }}
+                            />
+                          )}
                           {['DRAFT', 'SENT', 'OVERDUE'].includes(inv.status) && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => transition(inv.id, 'void')}><Ban className="h-3.5 w-3.5" /></Button>}
                           {canManageFinance && inv.status === 'DRAFT' && <InvoiceEditButton invoice={inv} onSaved={load} />}
                           {canManageFinance && ['DRAFT', 'VOID'].includes(inv.status) && <InvoiceDeleteButton invoice={inv} onDeleted={load} />}

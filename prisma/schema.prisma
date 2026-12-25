@@ -680,9 +680,13 @@ model VersionComment {
   timecode          String?
   body              String
   // Client feedback is recorded by an authorised employee on the client's behalf
-  onBehalfOfClient  Boolean  @default(false)
-  recordedByName    String?  // the client contact whose feedback this records
-  createdAt         DateTime @default(now())
+  // or via a tokenized /review/[token] share link.
+  onBehalfOfClient  Boolean   @default(false)
+  recordedByName    String?   // the client contact whose feedback this records
+  reviewTokenId     String?   // set when submitted via /review/[token]
+  resolvedAt        DateTime?
+  resolvedById      String?
+  createdAt         DateTime  @default(now())
 
   version VideoVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
 
@@ -969,4 +973,115 @@ model Payment {
 
   @@index([clientId])
   @@index([invoiceId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// STAGE 2: TOKENIZED CLIENT VIDEO REVIEW LINKS (/review/[token])
+// Only SHA-256 token hashes are stored — raw tokens never hit DB or logs.
+// ─────────────────────────────────────────────────────────────
+
+model ReviewShareToken {
+  id                   String    @id @default(cuid())
+  deliverableId        String
+  versionId            String
+  tokenHash            String    @unique
+  status               String    @default("ACTIVE") // ACTIVE | APPROVED | REVISION_REQUESTED | REVOKED | EXPIRED | SUPERSEDED
+  expiresAt            DateTime
+  revokedAt            DateTime?
+  allowDownload        Boolean   @default(false)
+  downloadUnlockedById String?
+  downloadUnlockedAt   DateTime?
+  downloadUnlockReason String?
+  lastAccessedAt       DateTime?
+  supersededById       String?
+  createdById          String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([deliverableId, versionId])
+  @@index([status, expiresAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// STAGE 3: BRANDED PROPOSALS / QUOTES (/quote/[token])
+// Snapshots pricing catalog entries so issued/accepted quotes are immutable.
+// ─────────────────────────────────────────────────────────────
+
+model Proposal {
+  id                   String    @id @default(cuid())
+  reference            String    @unique
+  version              Int       @default(1)
+  rootProposalId       String?
+  enquiryId            String?
+  clientId             String?
+  projectId            String?
+  invoiceId            String?
+  createdById          String?
+  managerId            String?
+  tokenHash            String    @unique
+  tokenExpiresAt       DateTime?
+  revokedAt            DateTime?
+  status               String    @default("DRAFT") // DRAFT | SENT | VIEWED | ACCEPTED | DECLINED | EXPIRED | REVOKED | SUPERSEDED
+  title                String
+  clientName           String
+  clientEmail          String?
+  clientPhone          String?
+  companyName          String?
+  market               String    @default("GB") // IN | GB
+  currency             String    @default("GBP") // INR | GBP
+  oneTimeSubtotal      Float     @default(0)
+  recurringSubtotal    Float     @default(0)
+  discountAmount       Float     @default(0)
+  taxEnabled           Boolean   @default(false)
+  taxLabel             String?
+  taxRate              Float     @default(0)
+  taxAmount            Float     @default(0)
+  grandTotal           Float     @default(0)
+  depositPercent       Float     @default(50)
+  depositAmount        Float     @default(0)
+  balanceAmount        Float     @default(0)
+  scope                String?
+  deliverablesSummary  String?
+  timeline             String?
+  revisionTerms        String?
+  paymentTerms         String?
+  additionalTerms      String?
+  internalNotes        String?
+  issueDate            DateTime?
+  expiryDate           DateTime?
+  viewedAt             DateTime?
+  acceptedAt           DateTime?
+  acceptedByName       String?
+  acceptedSnapshotHash String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  items ProposalItem[]
+
+  @@index([status, createdAt])
+  @@index([enquiryId])
+  @@index([clientId])
+}
+
+model ProposalItem {
+  id            String   @id @default(cuid())
+  proposalId    String
+  catalogItemId String?
+  isCustom      Boolean  @default(false)
+  name          String
+  description   String?
+  market        String   @default("GB")
+  currency      String   @default("GBP")
+  unitPrice     Float
+  quantity      Float    @default(1)
+  discount      Float    @default(0)
+  unit          String   @default("project")
+  recurring     Boolean  @default(false)
+  lineSubtotal  Float
+  lineTotal     Float
+  sortOrder     Int      @default(0)
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
 }

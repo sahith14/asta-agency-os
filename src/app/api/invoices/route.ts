@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     db.invoice.count({ where }),
     db.invoice.findMany({
       where, skip, take,
-      include: { client: { select: { id: true, name: true } }, project: { select: { id: true, name: true, reference: true } } },
+      include: { client: { select: { id: true, name: true, contactEmail: true, contactPhone: true } }, project: { select: { id: true, name: true, reference: true } } },
       orderBy: { createdAt: 'desc' },
     }),
     db.invoice.aggregate({ where, _sum: { amount: true } }),

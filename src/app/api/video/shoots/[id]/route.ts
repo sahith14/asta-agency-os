@@ -12,7 +12,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const shoot = await db.shootSession.findUnique({
     where: { id },
     include: {
-      project: { select: { id: true, name: true, reference: true, client: { select: { id: true, name: true, contactName: true, contactPhone: true } } } },
+      project: { select: { id: true, name: true, reference: true, client: { select: { id: true, name: true, contactName: true, contactPhone: true, contactEmail: true } } } },
       manager: { select: { id: true, name: true } },
       assignments: { include: { employee: { select: { id: true, name: true, phone: true } } } },
       deliverableLinks: { include: { deliverable: { select: { id: true, title: true, reference: true, status: true, targetPlatform: true, aspectRatio: true, targetDurationSec: true, briefVersions: { orderBy: { versionNumber: 'desc' }, take: 1 } } } } },

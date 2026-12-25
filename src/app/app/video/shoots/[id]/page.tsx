@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { api, fmtDate, fmtMoney } from '@/lib/client'
 import { currencySymbol } from '@/lib/currency'
 import { StatusBadge } from '@/components/status-badge'
+import { MessageDispatchButtons } from '@/components/message-dispatch-buttons'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -24,7 +25,7 @@ interface Shoot {
   budgetedTravelCost: number | null; actualCost: number | null
   attendanceNotes: string | null; completionNotes: string | null; incidentNotes: string | null
   rescheduleReason: string | null; cancelReason: string | null
-  project: { id: string; name: string; reference: string; client: { id: string; name: string; contactName: string | null; contactPhone: string | null } }
+  project: { id: string; name: string; reference: string; client: { id: string; name: string; contactName: string | null; contactPhone: string | null; contactEmail?: string | null } }
   manager: { id: string; name: string } | null
   assignments: Array<{ employee: { id: string; name: string; phone: string | null }; crewRole: string }>
   deliverableLinks: Array<{ deliverable: { id: string; title: string; reference: string; status: string; targetPlatform: string | null; aspectRatio: string | null; targetDurationSec: number | null } | null }>
@@ -141,6 +142,20 @@ export default function ShootDetailPage() {
               {shoot.accessArrangements && <p className="sm:col-span-2"><span className="text-muted-foreground">Access arrangements:</span> {shoot.accessArrangements}</p>}
               {shoot.transportNotes && <p className="sm:col-span-2"><span className="text-muted-foreground">Transport:</span> {shoot.transportNotes}</p>}
               {shoot.clientContact && <p><span className="text-muted-foreground">Client contact:</span> {shoot.clientContact}</p>}
+              <div className="sm:col-span-2 pt-2 border-t flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground mr-1">Share draft:</span>
+                <MessageDispatchButtons
+                  type="call_sheet"
+                  phone={shoot.project.client.contactPhone}
+                  email={shoot.project.client.contactEmail}
+                  context={{
+                    clientName: shoot.project.client.contactName || shoot.project.client.name,
+                    projectName: `${shoot.project.name} — ${shoot.title}`,
+                    shootDateLabel: `${fmtDate(shoot.date)} ${shoot.startTime}`,
+                    callSheetLink: typeof window !== 'undefined' ? `${window.location.origin}/app/video/shoots/${shoot.id}/call-sheet` : undefined,
+                  }}
+                />
+              </div>
             </CardContent>
           </Card>
 

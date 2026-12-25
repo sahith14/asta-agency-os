@@ -9,7 +9,7 @@ async function loadForUser(id: string, user: { userId: string; roles: string[] }
   const d = await db.videoDeliverable.findUnique({
     where: { id },
     include: {
-      project: { select: { id: true, name: true, reference: true, clientId: true, managerId: true, client: { select: { id: true, name: true } } } },
+      project: { select: { id: true, name: true, reference: true, clientId: true, managerId: true, client: { select: { id: true, name: true, contactPhone: true, contactEmail: true } } } },
       videoProject: { select: { id: true, periodLabel: true, agreedVideoCount: true, contentManagerId: true, leadDopId: true, leadEditorId: true, socialManagerId: true } },
       videographer: { select: { id: true, name: true } },
       editor: { select: { id: true, name: true } },
