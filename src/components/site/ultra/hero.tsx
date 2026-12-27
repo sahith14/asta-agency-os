@@ -10,6 +10,8 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion
 import { ArrowRight, ArrowDown } from 'lucide-react'
 import { scrollToId } from '@/lib/site/motion'
 import { useConfigurator } from '@/components/site/configurator/configurator-store'
+import { isFestiveActive } from '@/lib/seasonal'
+import { FestiveHomeOverlay } from './festive-home-overlay'
 import { UltraMarquee } from './marquee'
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
@@ -21,14 +23,18 @@ const WORDS = [
 ] as const
 
 /** Rotating circular badge — opens the project configurator on click. */
-function RotatingBadge({ onClick }: { onClick: () => void }) {
+function RotatingBadge({ onClick, festive }: { onClick: () => void; festive?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       data-testid="hero-badge-cta"
       aria-label="Work with us — open the project configurator"
-      className="group absolute bottom-16 right-5 z-20 hidden h-28 w-28 items-center justify-center md:flex lg:bottom-20 lg:right-10 lg:h-32 lg:w-32"
+      className={`group absolute z-20 hidden h-28 w-28 items-center justify-center md:flex lg:h-32 lg:w-32 ${
+        festive
+          ? 'bottom-20 right-[29%] lg:bottom-24 lg:right-[30%]'
+          : 'bottom-16 right-5 lg:bottom-20 lg:right-10'
+      }`}
     >
       <svg
         viewBox="0 0 120 120"
@@ -76,11 +82,23 @@ export function UltraHero() {
   const openConfigurator = useConfigurator(s => s.openConfigurator)
   const reduced = useReducedMotion()
   const [loaded, setLoaded] = useState(false)
+  const [festive, setFestive] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const t = requestAnimationFrame(() => setLoaded(true))
     return () => cancelAnimationFrame(t)
+  }, [])
+
+  // Runtime seasonal window check (auto-expires Jan 3, 2027 00:00 IST)
+  useEffect(() => {
+    const sync = () => setFestive(isFestiveActive())
+    const raf = requestAnimationFrame(sync)
+    const timer = window.setInterval(sync, 30_000)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearInterval(timer)
+    }
   }, [])
 
   const { scrollYProgress } = useScroll({
@@ -121,14 +139,17 @@ export function UltraHero() {
         className="pointer-events-none absolute inset-0 z-0"
       >
         <img
-          src="/images/site/hero-eclipse.jpg"
+          src={festive ? '/images/site/hero-festive.jpg' : '/images/site/hero-eclipse.jpg'}
           alt=""
-          className="h-full w-full object-cover object-[72%_48%] opacity-95"
+          className="h-full w-full object-cover object-[72%_48%] opacity-95 transition-opacity duration-700"
         />
         {/* Seamless obsidian scrims — keep left copy pure black & melt edges */}
         <div className="absolute inset-0 bg-[linear-gradient(90deg,#000000_0%,rgba(0,0,0,0.92)_28%,rgba(0,0,0,0.52)_48%,rgba(0,0,0,0.08)_72%,rgba(0,0,0,0.22)_100%)]" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.72)_0%,rgba(0,0,0,0.08)_22%,rgba(0,0,0,0)_70%,rgba(0,0,0,0.78)_100%)]" />
       </motion.div>
+
+      {/* ── temporary animated Christmas & New Year layer (homepage only) ── */}
+      {festive && <FestiveHomeOverlay />}
 
       {/* ── ghost word — faint ASTA emerging behind the eclipse peak ─────── */}
       <motion.span
@@ -210,7 +231,7 @@ export function UltraHero() {
         </motion.div>
       </div>
 
-      <RotatingBadge onClick={() => openConfigurator()} />
+      <RotatingBadge onClick={() => openConfigurator()} festive={festive} />
 
       {/* ── bottom ticker — closes the hero; Selected Work starts right after */}
       <UltraMarquee />
