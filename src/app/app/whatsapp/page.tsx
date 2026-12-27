@@ -83,7 +83,7 @@ export default function WhatsAppRemindersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <MessageCircle className="h-6 w-6 text-emerald-600" /> WhatsApp Payment Reminders
+            <MessageCircle className="h-6 w-6 text-emerald-400" /> WhatsApp Payment Reminders
           </h1>
           <p className="text-sm text-muted-foreground">
             Client payment reminders via WhatsApp.
@@ -96,7 +96,7 @@ export default function WhatsAppRemindersPage() {
       </div>
 
       {apiConfigured && (
-        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
           <CheckCircle2 className="h-4 w-4" /> WhatsApp Cloud API connected
         </div>
       )}
@@ -131,7 +131,7 @@ export default function WhatsAppRemindersPage() {
                     {c.waLink && (
                       <Button asChild size="sm" variant="outline">
                         <a href={c.waLink} target="_blank" rel="noopener noreferrer">
-                          <MessageCircle className="h-3.5 w-3.5 mr-1 text-emerald-600" /> Open WhatsApp
+                          <MessageCircle className="h-3.5 w-3.5 mr-1 text-emerald-400" /> Open WhatsApp
                         </a>
                       </Button>
                     )}
@@ -161,7 +161,7 @@ export default function WhatsAppRemindersPage() {
                       <span className="text-muted-foreground">{fmtDateTime(l.createdAt)}</span>
                     </p>
                     <p className="text-muted-foreground line-clamp-2">{l.messageBody}</p>
-                    {l.errorMessage && <p className="text-amber-700">{l.errorMessage}</p>}
+                    {l.errorMessage && <p className="text-amber-400">{l.errorMessage}</p>}
                   </div>
                   {l.waLink && (
                     <Button asChild size="sm" variant="ghost" className="h-7">

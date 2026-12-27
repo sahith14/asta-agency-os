@@ -39,13 +39,13 @@ interface ProposalRow {
 const STATUSES = ['DRAFT', 'SENT', 'VIEWED', 'ACCEPTED', 'DECLINED', 'REVOKED', 'SUPERSEDED'] as const
 
 const BADGE_CLS: Record<string, string> = {
-  DRAFT: 'bg-muted text-muted-foreground',
-  SENT: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
-  VIEWED: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200',
-  ACCEPTED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  DECLINED: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
-  REVOKED: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
-  SUPERSEDED: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
+  DRAFT: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
+  SENT: 'bg-blue-500/15 text-blue-300 border-blue-500/25',
+  VIEWED: 'bg-purple-500/15 text-purple-300 border-purple-500/25',
+  ACCEPTED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  DECLINED: 'bg-rose-500/15 text-rose-300 border-rose-500/25',
+  REVOKED: 'bg-rose-500/15 text-rose-300 border-rose-500/25',
+  SUPERSEDED: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
 }
 
 function ProposalsInner() {

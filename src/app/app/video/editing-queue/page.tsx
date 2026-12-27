@@ -331,7 +331,7 @@ function JobCard({ item, isAssigner, editors, onSaved }: {
                 {item.reference} · {item.project.name} ({item.project.client.name})
               </p>
               <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 mt-0.5">
-                <span className={cn('inline-flex items-center gap-1', !item.editor && 'text-amber-700 font-medium')}>
+                <span className={cn('inline-flex items-center gap-1', !item.editor && 'text-amber-400 font-medium')}>
                   {!item.editor && <UserPlus className="h-3 w-3" />}Editor: {item.editor ?? 'unassigned'}
                 </span>
                 <span className="inline-flex items-center gap-1">
@@ -343,7 +343,7 @@ function JobCard({ item, isAssigner, editors, onSaved }: {
                 {item.revisionCount > 0 && <span>revision {item.revisionCount}/{item.revisionAllowance}</span>}
               </p>
               {item.blockers && (
-                <p className="text-xs text-rose-700 flex items-center gap-1 mt-0.5">
+                <p className="text-xs text-rose-400 flex items-center gap-1 mt-0.5">
                   <AlertTriangle className="h-3 w-3" />{item.blockers}
                 </p>
               )}

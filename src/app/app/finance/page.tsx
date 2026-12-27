@@ -604,7 +604,7 @@ export default function FinancePage() {
                         <TableCell>{p.client}</TableCell>
                         <TableCell className="text-right">{fmtMoney(p.budget)}</TableCell>
                         <TableCell className="text-right">{fmtMoney(p.actual)}</TableCell>
-                        <TableCell className={`text-right font-medium ${p.contribution < 0 ? 'text-rose-600' : ''}`}>{fmtMoney(p.contribution)}</TableCell>
+                        <TableCell className={`text-right font-medium ${p.contribution < 0 ? 'text-rose-400' : ''}`}>{fmtMoney(p.contribution)}</TableCell>
                         <TableCell className="text-right">{p.marginPct !== null ? `${p.marginPct}%` : '—'}</TableCell>
                       </TableRow>
                     ))}

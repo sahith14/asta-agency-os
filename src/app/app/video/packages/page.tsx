@@ -251,7 +251,7 @@ export default function PackagesPage() {
                       <CardTitle className="text-base">{p.name}</CardTitle>
                       <CardDescription>{p.description}</CardDescription>
                     </div>
-                    <Badge variant="outline" className={p.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-zinc-100 text-zinc-500'}>{p.isActive ? 'Active' : 'Archived'}</Badge>
+                    <Badge variant="outline" className={p.isActive ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25' : 'bg-[#181818] text-[#737373] border-[#292929]'}>{p.isActive ? 'Active' : 'Archived'}</Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="text-sm space-y-1">

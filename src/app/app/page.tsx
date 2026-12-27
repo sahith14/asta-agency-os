@@ -162,17 +162,25 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="space-y-4">
         <div>
-          <h1 className="text-2xl font-bold">Welcome back, {me.name.split(' ')[0]}</h1>
-          <p className="text-muted-foreground text-sm">
+          <h1 className="asta-heading text-3xl sm:text-[2.1rem] font-semibold leading-tight text-white">
+            Welcome back, {me.name.split(' ')[0]}.
+          </h1>
+          <p className="text-[#A3A3A3] text-sm mt-1">
             {globalReader ? 'Agency-wide view — every project, video and team at a glance.' : 'Your scope — the projects and videos you are assigned to.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {quickLinks.map(q => (
-            <Button key={q.label} variant="outline" size="sm" asChild>
-              <Link href={q.href}><q.icon className="h-3.5 w-3.5 mr-1" />{q.label}</Link>
+            <Button
+              key={q.label}
+              variant="outline"
+              size="sm"
+              asChild
+              className="rounded-lg border-[#292929] bg-[#141414] text-[#D4D4D4] hover:bg-[#202020] hover:text-white hover:border-[#3a3a3a] transition-colors"
+            >
+              <Link href={q.href}><q.icon className="h-3.5 w-3.5 mr-1.5 text-[#A3A3A3]" />{q.label}</Link>
             </Button>
           ))}
         </div>
@@ -181,15 +189,19 @@ export default function OverviewPage() {
       {/* Summary — clients, plans, pipeline, finance */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map(c => (
-          <Link key={c.label} href={c.href}>
-            <Card className={`hover:border-primary/40 transition-colors h-full ${c.danger ? 'border-rose-200' : ''}`}>
-              <CardContent className="pt-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">{c.label}</span>
-                  <c.icon className={`h-4 w-4 ${c.danger ? 'text-rose-600' : 'text-muted-foreground'}`} />
+          <Link key={c.label} href={c.href} className="group">
+            <Card className={`h-full transition-all duration-150 bg-[#121212] hover:bg-[#161616] ${c.danger ? 'border-rose-500/40 hover:border-rose-500/60' : 'border-[#292929] hover:border-[#404040]'}`}>
+              <CardContent className="pt-5 pb-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[13px] font-medium text-[#A3A3A3]">{c.label}</p>
+                    <p className={`text-[1.75rem] font-bold mt-1.5 leading-none tabular-nums ${c.danger ? 'text-rose-400' : 'text-white'}`}>{c.value}</p>
+                  </div>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${c.danger ? 'border-rose-500/30 bg-rose-500/10 text-rose-400' : 'border-[#292929] bg-[#181818] text-[#A3A3A3] group-hover:text-white'} transition-colors`}>
+                    <c.icon className="h-4 w-4" />
+                  </span>
                 </div>
-                <p className={`text-2xl font-bold mt-1 tabular-nums ${c.danger ? 'text-rose-600' : ''}`}>{c.value}</p>
-                <p className="text-xs text-muted-foreground mt-1">{c.hint}</p>
+                <p className="text-xs text-[#737373] mt-3">{c.hint}</p>
               </CardContent>
             </Card>
           </Link>
@@ -211,21 +223,21 @@ export default function OverviewPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="text-base">Active projects</CardTitle>
-            <Button variant="ghost" size="sm" asChild><Link href="/app/projects">View all <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link></Button>
+          <CardHeader className="flex-row items-center justify-between pb-3">
+            <CardTitle className="text-base text-white">Active projects</CardTitle>
+            <Button variant="ghost" size="sm" asChild className="text-[#A3A3A3] hover:text-white"><Link href="/app/projects">View all <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link></Button>
           </CardHeader>
           <CardContent>
             {data.projects.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-6 text-center">No active projects yet.</p>
+              <p className="text-sm text-[#737373] py-6 text-center">No active projects at the moment.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {data.projects.slice(0, 6).map(p => (
-                  <Link key={p.id} href={`/app/projects/${p.id}`} className="flex items-center gap-3 rounded-lg border p-3 hover:border-primary/40 transition-colors">
-                    {p.serviceType === 'VIDEO_PRODUCTION' ? <Film className="h-4 w-4 text-primary shrink-0" /> : <MonitorSmartphone className="h-4 w-4 text-muted-foreground shrink-0" />}
+                  <Link key={p.id} href={`/app/projects/${p.id}`} className="flex items-center gap-3 rounded-lg border border-[#292929] bg-[#161616] p-3 hover:border-[#404040] hover:bg-[#1c1c1c] transition-colors">
+                    {p.serviceType === 'VIDEO_PRODUCTION' ? <Film className="h-4 w-4 text-white shrink-0" /> : <MonitorSmartphone className="h-4 w-4 text-[#A3A3A3] shrink-0" />}
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{p.name}</p>
-                      <p className="text-xs text-muted-foreground">{p.reference} · {p.client.name} · {p._count.tasks} tasks{p._count.deliverables ? ` · ${p._count.deliverables} videos` : ''}</p>
+                      <p className="text-sm font-medium text-white truncate">{p.name}</p>
+                      <p className="text-xs text-[#A3A3A3]">{p.reference} · {p.client.name} · {p._count.tasks} tasks{p._count.deliverables ? ` · ${p._count.deliverables} videos` : ''}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <PriorityBadge priority={p.priority} />
@@ -240,16 +252,16 @@ export default function OverviewPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="text-base">My tasks</CardTitle>
-              <Button variant="ghost" size="sm" asChild><Link href="/app/tasks?mine=true">All <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link></Button>
+            <CardHeader className="flex-row items-center justify-between pb-3">
+              <CardTitle className="text-base text-white">My tasks</CardTitle>
+              <Button variant="ghost" size="sm" asChild className="text-[#A3A3A3] hover:text-white"><Link href="/app/tasks?mine=true">All <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link></Button>
             </CardHeader>
             <CardContent className="space-y-2">
-              {data.tasks.length === 0 ? <p className="text-sm text-muted-foreground py-4 text-center">Nothing assigned to you.</p> : data.tasks.slice(0, 5).map(t => (
-                <div key={t.id} className="flex items-center gap-2 rounded-md border px-3 py-2">
+              {data.tasks.length === 0 ? <p className="text-sm text-[#737373] py-4 text-center">All caught up. No pending tasks.</p> : data.tasks.slice(0, 5).map(t => (
+                <div key={t.id} className="flex items-center gap-2 rounded-lg border border-[#292929] bg-[#161616] px-3 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{t.title}</p>
-                    <p className="text-xs text-muted-foreground">{t.project?.name ?? 'General'}{t.dueDate ? ` · due ${fmtDate(t.dueDate)}` : ''}</p>
+                    <p className="text-sm font-medium text-white truncate">{t.title}</p>
+                    <p className="text-xs text-[#A3A3A3]">{t.project?.name ?? 'General'}{t.dueDate ? ` · due ${fmtDate(t.dueDate)}` : ''}</p>
                   </div>
                   <StatusBadge status={t.status} />
                 </div>
@@ -258,22 +270,22 @@ export default function OverviewPage() {
           </Card>
 
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="text-base">Upcoming</CardTitle>
-              <Button variant="ghost" size="sm" asChild><Link href="/app/calendar">Calendar <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link></Button>
+            <CardHeader className="flex-row items-center justify-between pb-3">
+              <CardTitle className="text-base text-white">Upcoming</CardTitle>
+              <Button variant="ghost" size="sm" asChild className="text-[#A3A3A3] hover:text-white"><Link href="/app/calendar">Calendar <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link></Button>
             </CardHeader>
             <CardContent className="space-y-2">
               {[...data.upcomingShoots.map(s => ({ id: s.id, kind: 'Shoot', title: s.title, when: `${fmtDate(s.date)} · ${s.startTime}`, href: `/app/video/shoots/${s.id}` })),
                 ...data.upcomingMeetings.map(m => ({ id: m.id, kind: 'Meeting', title: m.title, when: fmtDateTime(m.startAt), href: '/app/calendar' }))].slice(0, 6).map(ev => (
-                <Link key={`${ev.kind}-${ev.id}`} href={ev.href} className="flex items-center gap-3 rounded-md border px-3 py-2 hover:border-primary/40">
-                  <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
+                <Link key={`${ev.kind}-${ev.id}`} href={ev.href} className="flex items-center gap-3 rounded-lg border border-[#292929] bg-[#161616] px-3 py-2 hover:border-[#404040] transition-colors">
+                  <CalendarDays className="h-4 w-4 text-[#A3A3A3] shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{ev.title}</p>
-                    <p className="text-xs text-muted-foreground">{ev.kind} · {ev.when}</p>
+                    <p className="text-sm font-medium text-white truncate">{ev.title}</p>
+                    <p className="text-xs text-[#A3A3A3]">{ev.kind} · {ev.when}</p>
                   </div>
                 </Link>
               ))}
-              {data.upcomingShoots.length === 0 && data.upcomingMeetings.length === 0 && <p className="text-sm text-muted-foreground py-4 text-center">Nothing scheduled.</p>}
+              {data.upcomingShoots.length === 0 && data.upcomingMeetings.length === 0 && <p className="text-sm text-[#737373] py-4 text-center">Nothing scheduled.</p>}
             </CardContent>
           </Card>
         </div>

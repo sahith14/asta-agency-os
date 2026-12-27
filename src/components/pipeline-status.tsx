@@ -42,29 +42,29 @@ export const STAGE_ORDER = [
 ] as const
 
 const STAGE_STYLES: Record<string, string> = {
-  IDEA: 'bg-neutral-100 text-neutral-600 border-neutral-200',
-  WRITING: 'bg-amber-50 text-amber-800 border-amber-200',
-  CONTENT_REVIEW: 'bg-amber-100 text-amber-900 border-amber-300',
-  CONTENT_APPROVED: 'bg-lime-50 text-lime-800 border-lime-200',
-  READY_PRODUCTION: 'bg-orange-50 text-orange-800 border-orange-200',
-  SHOOT_SCHEDULED: 'bg-orange-100 text-orange-900 border-orange-300',
-  SHOOTING: 'bg-orange-200 text-orange-900 border-orange-400',
-  FOOTAGE_UPLOADING: 'bg-yellow-50 text-yellow-800 border-yellow-200',
-  FOOTAGE_READY: 'bg-teal-50 text-teal-800 border-teal-200',
-  EDITING_QUEUE: 'bg-cyan-50 text-cyan-800 border-cyan-200',
-  EDITING: 'bg-cyan-100 text-cyan-900 border-cyan-300',
-  INTERNAL_REVIEW: 'bg-violet-50 text-violet-800 border-violet-200',
-  EDITING_CORRECTIONS: 'bg-rose-50 text-rose-800 border-rose-200',
-  QC_APPROVED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  SOCIAL_PREP: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200',
-  CLIENT_REVIEW: 'bg-blue-50 text-blue-800 border-blue-200',
-  CLIENT_REVISION: 'bg-rose-100 text-rose-900 border-rose-300',
-  CLIENT_APPROVED: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-  SCHEDULED: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-  PUBLISHED: 'bg-green-100 text-green-900 border-green-300',
-  DELIVERED: 'bg-neutral-800 text-white border-neutral-800',
-  ARCHIVED: 'bg-neutral-50 text-neutral-500 border-neutral-200',
-  CANCELLED: 'bg-rose-100 text-rose-700 border-rose-200 line-through',
+  IDEA: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
+  WRITING: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
+  CONTENT_REVIEW: 'bg-amber-500/20 text-amber-200 border-amber-500/35',
+  CONTENT_APPROVED: 'bg-lime-500/15 text-lime-300 border-lime-500/25',
+  READY_PRODUCTION: 'bg-orange-500/15 text-orange-300 border-orange-500/25',
+  SHOOT_SCHEDULED: 'bg-orange-500/20 text-orange-200 border-orange-500/30',
+  SHOOTING: 'bg-orange-500/25 text-orange-200 border-orange-500/40',
+  FOOTAGE_UPLOADING: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/25',
+  FOOTAGE_READY: 'bg-teal-500/15 text-teal-300 border-teal-500/25',
+  EDITING_QUEUE: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/25',
+  EDITING: 'bg-cyan-500/20 text-cyan-200 border-cyan-500/35',
+  INTERNAL_REVIEW: 'bg-violet-500/15 text-violet-300 border-violet-500/25',
+  EDITING_CORRECTIONS: 'bg-rose-500/15 text-rose-300 border-rose-500/25',
+  QC_APPROVED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  SOCIAL_PREP: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/25',
+  CLIENT_REVIEW: 'bg-blue-500/15 text-blue-300 border-blue-500/25',
+  CLIENT_REVISION: 'bg-rose-500/20 text-rose-200 border-rose-500/35',
+  CLIENT_APPROVED: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/35',
+  SCHEDULED: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25',
+  PUBLISHED: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/35',
+  DELIVERED: 'bg-white text-black border-white font-semibold',
+  ARCHIVED: 'bg-[#141414] text-[#737373] border-[#292929]',
+  CANCELLED: 'bg-rose-500/15 text-rose-300 border-rose-500/25 line-through',
 }
 
 export function StageBadge({ status, className, compact }: { status: string; className?: string; compact?: boolean }) {
@@ -73,7 +73,7 @@ export function StageBadge({ status, className, compact }: { status: string; cla
     <span
       className={cn(
         'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-        STAGE_STYLES[status] ?? 'bg-neutral-100 text-neutral-600 border-neutral-200',
+        STAGE_STYLES[status] ?? 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
         className,
       )}
       title={label}

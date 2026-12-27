@@ -119,6 +119,191 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   ASTA AGENCY OS — MONOCHROME DARK THEME (`.asta-dark`)
+   Scoped to /app/** and /login so public `.site-scope` pages stay untouched.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.asta-dark {
+  --asta-bg: #080808;
+  --asta-bg-secondary: #111111;
+  --asta-sidebar: #0a0a0a;
+  --asta-topbar: #080808;
+  --asta-card: #121212;
+  --asta-card-elevated: #181818;
+  --asta-text-primary: #ffffff;
+  --asta-text-secondary: #a3a3a3;
+  --asta-text-muted: #737373;
+  --asta-border: #292929;
+  --asta-hover: #202020;
+  --asta-btn-secondary: #1a1a1a;
+
+  --background: #080808;
+  --foreground: #ffffff;
+  --card: #121212;
+  --card-foreground: #ffffff;
+  --popover: #181818;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ffffff;
+  --muted: #181818;
+  --muted-foreground: #a3a3a3;
+  --accent: #202020;
+  --accent-foreground: #ffffff;
+  --destructive: #dc2626;
+  --border: #292929;
+  --input: #292929;
+  --ring: #525252;
+  --chart-1: #e5e5e5;
+  --chart-2: #a3a3a3;
+  --chart-3: #737373;
+  --chart-4: #525252;
+  --chart-5: #404040;
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #202020;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #292929;
+  --sidebar-ring: #525252;
+
+  color-scheme: dark;
+  background-color: #080808;
+  color: #ffffff;
+  font-family: var(--font-manrope), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html.asta-dark,
+body:has(.asta-dark) {
+  background-color: #080808;
+  color: #ffffff;
+  color-scheme: dark;
+}
+
+.asta-dark [data-slot="card"] {
+  background-color: #121212;
+  border-color: #292929;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02), 0 12px 32px -24px rgba(0, 0, 0, 0.9);
+}
+
+.asta-dark [data-slot="popover-content"],
+.asta-dark [data-slot="dropdown-menu-content"],
+.asta-dark [data-slot="select-content"],
+.asta-dark [data-slot="dialog-content"],
+.asta-dark [data-slot="alert-dialog-content"],
+.asta-dark [data-slot="tooltip-content"] {
+  background-color: #181818;
+  border-color: #292929;
+  color: #ffffff;
+}
+
+.asta-dark [data-slot="dialog-overlay"],
+.asta-dark [data-slot="alert-dialog-overlay"],
+.asta-dark [data-slot="sheet-overlay"] {
+  background-color: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.asta-dark [data-slot="input"],
+.asta-dark [data-slot="textarea"],
+.asta-dark [data-slot="select-trigger"] {
+  background-color: #111111;
+  border-color: #292929;
+  color: #ffffff;
+}
+
+.asta-dark [data-slot="input"]::placeholder,
+.asta-dark [data-slot="textarea"]::placeholder {
+  color: #737373;
+}
+
+.asta-dark [data-slot="table-row"] {
+  border-color: #292929;
+}
+
+.asta-dark [data-slot="table-row"]:hover {
+  background-color: #181818;
+}
+
+.asta-dark [data-slot="table-head"] {
+  color: #a3a3a3;
+}
+
+.asta-dark [data-slot="skeleton"] {
+  background-color: #181818;
+}
+
+.asta-dark [data-slot="tabs-list"] {
+  background-color: #111111;
+  border: 1px solid #292929;
+}
+
+.asta-dark [data-slot="tabs-trigger"][data-state="active"] {
+  background-color: #202020;
+  color: #ffffff;
+}
+
+.asta-dark [data-slot="progress"] {
+  background-color: #202020;
+}
+
+.asta-dark [data-slot="progress-indicator"] {
+  background-color: #ffffff;
+}
+
+.asta-dark [data-slot="alert"][role="alert"] {
+  background-color: #121212;
+  border-color: #292929;
+}
+
+.asta-dark ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.asta-dark ::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+.asta-dark ::-webkit-scrollbar-thumb {
+  background: #292929;
+  border-radius: 9999px;
+}
+.asta-dark ::-webkit-scrollbar-thumb:hover {
+  background: #404040;
+}
+
+/* Native inputs/selects inside AgencyOS dark mode */
+.asta-dark input[type="date"]::-webkit-calendar-picker-indicator,
+.asta-dark input[type="time"]::-webkit-calendar-picker-indicator,
+.asta-dark input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+.asta-dark input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+}
+
+/* Never apply theme filters to embedded websites or uploaded media */
+.asta-dark iframe,
+.asta-dark video,
+.asta-dark img {
+  filter: none;
+}
+
+.asta-heading {
+  font-family: var(--font-asta-serif), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.asta-display {
+  font-family: var(--font-dharma), var(--font-manrope), sans-serif;
+  letter-spacing: 0.01em;
+}
+
+@media print {
+  .asta-dark {
+    color-scheme: light;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

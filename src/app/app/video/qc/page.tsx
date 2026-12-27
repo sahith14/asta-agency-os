@@ -33,7 +33,7 @@ const QC_ROLES = [
   'OWNER', 'OPERATIONS_MANAGER', 'AGENCY_ADMIN', 'CONTENT_MANAGER',
 ]
 const TIMECODE_RE = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/
-const SCROLLBAR = '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-300 [&::-webkit-scrollbar-track]:bg-transparent'
+const SCROLLBAR = '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#333333] [&::-webkit-scrollbar-track]:bg-transparent'
 const PRIORITY_WEIGHT: Record<string, number> = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 }
 
 // ── types ──────────────────────────────────────────────────────────────────
@@ -248,7 +248,7 @@ export default function QcPage() {
                           <p className="text-xs text-muted-foreground flex items-center gap-1">
                             <Clock className="h-3 w-3" />
                             {item.deadline
-                              ? <>Due {fmtDate(item.deadline)}{overdue && <span className="text-rose-600 font-medium"> · overdue</span>}</>
+                              ? <>Due {fmtDate(item.deadline)}{overdue && <span className="text-rose-400 font-medium"> · overdue</span>}</>
                               : 'No deadline'}
                             {item.updatedAt ? ` · updated ${fmtDateTime(item.updatedAt)}` : ''}
                           </p>
@@ -516,7 +516,7 @@ function QcWorkspace({ id, qcCapable, onBack, onQueueChanged }: {
         <CardContent className="p-4">
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div><dt className="text-xs text-muted-foreground">Deadline</dt>
-              <dd className={cn('font-medium', overdue && 'text-rose-600')}>
+              <dd className={cn('font-medium', overdue && 'text-rose-400')}>
                 {deliverable.deadline ? `${fmtDate(deliverable.deadline)}${overdue ? ' — overdue' : ''}` : '—'}
               </dd></div>
             <div><dt className="text-xs text-muted-foreground">Platform</dt><dd className="font-medium">{deliverable.targetPlatform ?? '—'}</dd></div>
@@ -650,7 +650,7 @@ function QcWorkspace({ id, qcCapable, onBack, onQueueChanged }: {
                     <li key={c.id} className="border rounded-md px-3 py-2 text-sm">
                       <p>
                         {c.timecode && (
-                          <span className="font-mono text-xs font-semibold bg-neutral-100 border rounded px-1.5 py-0.5 mr-2">
+                          <span className="font-mono text-xs font-semibold bg-[#181818] border border-[#292929] text-white rounded px-1.5 py-0.5 mr-2">
                             {fmtTimecode(c.timecode)}
                           </span>
                         )}
@@ -682,7 +682,7 @@ function QcWorkspace({ id, qcCapable, onBack, onQueueChanged }: {
             {decidedAlready ? (
               <div className="rounded-md border bg-muted/40 px-4 py-3 text-sm space-y-2">
                 <p className="flex items-center gap-2 font-medium">
-                  {curr.reviewStatus === 'APPROVED' ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <XCircle className="h-4 w-4 text-rose-600" />}
+                  {curr.reviewStatus === 'APPROVED' ? <CheckCircle2 className="h-4 w-4 text-emerald-400" /> : <XCircle className="h-4 w-4 text-rose-400" />}
                   v{curr.versionNumber} — {REVIEW_STATUS_LABELS[curr.reviewStatus] ?? curr.reviewStatus}
                   <StatusBadge status={curr.reviewStatus} />
                 </p>

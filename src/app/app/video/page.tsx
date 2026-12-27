@@ -131,7 +131,7 @@ export default function VideoDashboardPage() {
                     <Link
                       key={stage}
                       href={`/app/video/deliverables?status=${stage}`}
-                      className="flex flex-col gap-1.5 rounded-md px-2 py-1.5 hover:bg-neutral-50 sm:flex-row sm:items-center sm:gap-3 transition-colors"
+                      className="flex flex-col gap-1.5 rounded-md px-2 py-1.5 hover:bg-[#1c1c1c] sm:flex-row sm:items-center sm:gap-3 transition-colors"
                       aria-label={`${STAGE_LABELS[stage]}: ${count} videos`}
                     >
                       <span className="w-44 shrink-0 flex items-center gap-2">
@@ -139,9 +139,9 @@ export default function VideoDashboardPage() {
                         <StageBadge status={stage} compact />
                       </span>
                       <div className="flex-1 flex items-center gap-3">
-                        <div className="flex-1 h-2 rounded-full bg-neutral-100 overflow-hidden" role="presentation">
+                        <div className="flex-1 h-2 rounded-full bg-[#202020] overflow-hidden" role="presentation">
                           <div
-                            className={`h-full rounded-full ${isCancelled ? 'bg-neutral-300' : 'bg-neutral-800'}`}
+                            className={`h-full rounded-full ${isCancelled ? 'bg-[#525252]' : 'bg-white'}`}
                             style={{ width: `${Math.max(count > 0 ? 4 : 0, (count / maxStage) * 100)}%` }}
                           />
                         </div>
@@ -179,20 +179,20 @@ export default function VideoDashboardPage() {
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2"><CameraOff className="h-4 w-4 text-muted-foreground" /> Missing footage</CardTitle>
-              {data.missingFootage.length > 0 && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200">{data.missingFootage.length}</Badge>}
+              {data.missingFootage.length > 0 && <Badge variant="outline" className="bg-amber-500/15 text-amber-300 border-amber-500/25">{data.missingFootage.length}</Badge>}
             </CardHeader>
             <CardContent className="space-y-2">
               {data.missingFootage.length === 0 ? <p className="text-sm text-muted-foreground py-4 text-center">Nothing stuck — every shot or upload is fresh.</p> :
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                   {data.missingFootage.map(d => (
-                    <Link key={d.id} href={`/app/video/deliverables/${d.id}`} className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50/40 px-3 py-2 hover:border-amber-300">
+                    <Link key={d.id} href={`/app/video/deliverables/${d.id}`} className="flex items-center gap-2 rounded-md border border-amber-500/25 bg-amber-500/10 px-3 py-2 hover:border-amber-500/45 transition-colors">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium truncate">{d.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">{d.projectName} · {d.clientName}</p>
+                        <p className="text-sm font-medium truncate text-white">{d.title}</p>
+                        <p className="text-xs text-[#A3A3A3] truncate">{d.projectName} · {d.clientName}</p>
                       </div>
                       <div className="text-right shrink-0">
                         <StageBadge status={d.status} compact />
-                        <p className="text-xs text-amber-800 mt-0.5 tabular-nums">{daysSince(d.updatedAt)}d stale</p>
+                        <p className="text-xs text-amber-300 mt-0.5 tabular-nums">{daysSince(d.updatedAt)}d stale</p>
                       </div>
                     </Link>
                   ))}
@@ -203,20 +203,20 @@ export default function VideoDashboardPage() {
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2"><Scissors className="h-4 w-4 text-muted-foreground" /> Overdue edits</CardTitle>
-              {data.overdueEdits.length > 0 && <Badge variant="outline" className="bg-rose-50 text-rose-800 border-rose-200">{data.overdueEdits.length}</Badge>}
+              {data.overdueEdits.length > 0 && <Badge variant="outline" className="bg-rose-500/15 text-rose-300 border-rose-500/25">{data.overdueEdits.length}</Badge>}
             </CardHeader>
             <CardContent className="space-y-2">
               {data.overdueEdits.length === 0 ? <p className="text-sm text-muted-foreground py-4 text-center">No edits past deadline.</p> :
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                   {data.overdueEdits.map(d => (
-                    <Link key={d.id} href={`/app/video/deliverables/${d.id}`} className="flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50/40 px-3 py-2 hover:border-rose-300">
+                    <Link key={d.id} href={`/app/video/deliverables/${d.id}`} className="flex items-center gap-2 rounded-md border border-rose-500/25 bg-rose-500/10 px-3 py-2 hover:border-rose-500/45 transition-colors">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium truncate">{d.title}</p>
-                        <p className="text-xs text-muted-foreground truncate">{d.projectName} · {d.editorName ?? 'unassigned editor'}</p>
+                        <p className="text-sm font-medium truncate text-white">{d.title}</p>
+                        <p className="text-xs text-[#A3A3A3] truncate">{d.projectName} · {d.editorName ?? 'unassigned editor'}</p>
                       </div>
                       <div className="text-right shrink-0">
                         <StageBadge status={d.status} compact />
-                        {d.deadline && <p className="text-xs text-rose-700 mt-0.5 tabular-nums">{daysSince(d.deadline)}d late</p>}
+                        {d.deadline && <p className="text-xs text-rose-300 mt-0.5 tabular-nums">{daysSince(d.deadline)}d late</p>}
                       </div>
                     </Link>
                   ))}

@@ -185,7 +185,7 @@ export default function ShootDetailPage() {
               <CardContent className="text-sm space-y-2">
                 {shoot.attendanceNotes && <p><span className="text-muted-foreground">Attendance:</span> {shoot.attendanceNotes}</p>}
                 {shoot.completionNotes && <p><span className="text-muted-foreground">Completion:</span> {shoot.completionNotes}</p>}
-                {shoot.incidentNotes && <p className="text-rose-700"><span className="text-muted-foreground">Incidents:</span> {shoot.incidentNotes}</p>}
+                {shoot.incidentNotes && <p className="text-rose-400"><span className="text-muted-foreground">Incidents:</span> {shoot.incidentNotes}</p>}
               </CardContent>
             </Card>
           )}

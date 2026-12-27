@@ -107,13 +107,13 @@ const STAGE_FILTERS = ['QC_APPROVED', 'SOCIAL_PREP', 'CLIENT_REVIEW', 'CLIENT_RE
 const PIPELINE_MANAGERS = ['OWNER', 'OPERATIONS_MANAGER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'PROJECT_MANAGER', 'CLIENT_SUCCESS_MANAGER', 'CREATIVE_DIRECTOR', 'CONTENT_MANAGER', 'POST_SUPERVISOR']
 
 const SOCIAL_STATUS_STYLES: Record<string, string> = {
-  AWAITING_COPY: 'bg-neutral-100 text-neutral-600 border-neutral-200',
-  COPY_IN_PROGRESS: 'bg-amber-50 text-amber-800 border-amber-200',
-  READY_CLIENT_REVIEW: 'bg-violet-50 text-violet-800 border-violet-200',
-  CLIENT_APPROVED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  SCHEDULED: 'bg-orange-50 text-orange-800 border-orange-200',
-  PUBLISHED: 'bg-green-100 text-green-900 border-green-300',
-  PUBLISHING_ISSUE: 'bg-rose-50 text-rose-800 border-rose-200',
+  AWAITING_COPY: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
+  COPY_IN_PROGRESS: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
+  READY_CLIENT_REVIEW: 'bg-violet-500/15 text-violet-300 border-violet-500/25',
+  CLIENT_APPROVED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  SCHEDULED: 'bg-orange-500/15 text-orange-300 border-orange-500/25',
+  PUBLISHED: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/35',
+  PUBLISHING_ISSUE: 'bg-rose-500/15 text-rose-300 border-rose-500/25',
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -142,14 +142,14 @@ function errMsg(e: unknown, fallback: string): string {
   return e instanceof Error ? e.message : fallback
 }
 
-const SCROLLBAR = 'scrollbar-thin [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-neutral-300 [&::-webkit-scrollbar-track]:bg-transparent'
+const SCROLLBAR = 'scrollbar-thin [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#333333] [&::-webkit-scrollbar-track]:bg-transparent'
 
 function SocialStatusBadge({ status, className }: { status: string; className?: string }) {
   return (
     <span
       className={cn(
         'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-        SOCIAL_STATUS_STYLES[status] ?? 'bg-neutral-100 text-neutral-600 border-neutral-200',
+        SOCIAL_STATUS_STYLES[status] ?? 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
         className,
       )}
       title={SOCIAL_STATUS_LABELS[status] ?? status}
@@ -573,7 +573,7 @@ function CaptionEditor({ item, canEdit, onSaved }: { item: QueueItem; canEdit: b
               <ul className="space-y-2">
                 {detail.statusHistory.slice(0, 8).map(h => (
                   <li key={h.id} className="flex gap-2 text-xs">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-300" aria-hidden />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#525252]" aria-hidden />
                     <div className="min-w-0">
                       <p className="font-medium">{STAGE_LABELS[h.toStatus] ?? h.toStatus} · {fmtDateTime(h.createdAt)}</p>
                       <p className="text-muted-foreground">{h.changedByName}{h.reason ? ` — ${h.reason}` : ''}</p>
@@ -625,7 +625,7 @@ function QueueCard({ item, selected, onSelect, canEdit, onSaved }: {
             </p>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
               {item.deadline && (
-                <span className={cn('flex items-center gap-1', new Date(item.deadline) < new Date() && item.status !== 'PUBLISHED' ? 'text-rose-700' : '')}>
+                <span className={cn('flex items-center gap-1', new Date(item.deadline) < new Date() && item.status !== 'PUBLISHED' ? 'text-rose-400' : '')}>
                   <Clock className="h-3 w-3" />deadline {fmtDate(item.deadline)}
                 </span>
               )}
@@ -660,10 +660,10 @@ function CalendarChip({ item, onPick }: { item: QueueItem; onPick: (id: string) 
       type="button"
       onClick={() => onPick(item.id)}
       title={`${videoLabel(item)} · ${item.project.client.name}`}
-      className="w-full truncate rounded-sm bg-neutral-100 px-1.5 py-1 text-left text-[11px] leading-tight text-neutral-700 transition-colors hover:bg-neutral-200"
+      className="w-full truncate rounded-sm border border-[#292929] bg-[#181818] px-1.5 py-1 text-left text-[11px] leading-tight text-[#D4D4D4] transition-colors hover:bg-[#242424] hover:text-white"
     >
       <span className="font-semibold">V{pad2(item.number)}</span>
-      {item.socialContent?.suggestedPostTime && <span className="ml-1 text-neutral-500">{item.socialContent.suggestedPostTime}</span>}
+      {item.socialContent?.suggestedPostTime && <span className="ml-1 text-[#737373]">{item.socialContent.suggestedPostTime}</span>}
       <span className="ml-1">{item.title}</span>
     </button>
   )
@@ -674,7 +674,7 @@ function CalendarItemRow({ item, onPick }: { item: QueueItem; onPick: (id: strin
     <button
       type="button"
       onClick={() => onPick(item.id)}
-      className="w-full rounded-md border p-2.5 text-left transition-colors hover:border-neutral-400"
+      className="w-full rounded-md border border-[#292929] bg-[#161616] p-2.5 text-left transition-colors hover:border-[#404040] hover:bg-[#1c1c1c]"
     >
       <p className="text-sm font-semibold">{videoLabel(item)}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">

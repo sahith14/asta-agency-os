@@ -3,20 +3,20 @@
 import styles from './login-design.module.css'
 
 /**
- * Flowing grayscale SVG fabric/paper edge waves + faint ghost ASTA monogram.
+ * Flowing monochrome dark SVG silk/paper edge waves + subtle ghost white ASTA monogram.
  * Pure lightweight SVG/CSS — zero WebGL, zero layout cost, pointer-events: none.
  */
 export function LoginBackground() {
   return (
     <div className={styles.bgLayer} aria-hidden="true">
-      {/* Subtle ghost A monogram watermark on the right */}
+      {/* Subtle ghost white A monogram watermark */}
       <img
-        src="/brand/asta-monogram-black.png"
+        src="/images/site/asta-logo-white.png"
         alt=""
         className={styles.ghostMark}
       />
 
-      {/* Left charcoal & obsidian silk ribbon */}
+      {/* Left obsidian & luminous silver-rimmed silk ribbon */}
       <svg
         className={styles.waveLeft}
         viewBox="0 0 900 1000"
@@ -25,14 +25,19 @@ export function LoginBackground() {
       >
         <defs>
           <linearGradient id="asta-wave-l1" x1="0%" y1="0%" x2="80%" y2="100%">
-            <stop offset="0%" stopColor="#17171a" stopOpacity="0.96" />
-            <stop offset="55%" stopColor="#3a3a40" stopOpacity="0.82" />
-            <stop offset="100%" stopColor="#b9b7b2" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#262629" stopOpacity="0.68" />
+            <stop offset="50%" stopColor="#121214" stopOpacity="0.78" />
+            <stop offset="100%" stopColor="#080808" stopOpacity="0.15" />
           </linearGradient>
           <linearGradient id="asta-wave-l2" x1="10%" y1="0%" x2="90%" y2="100%">
-            <stop offset="0%" stopColor="#dad8d3" stopOpacity="0.65" />
-            <stop offset="52%" stopColor="#8d8b87" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#f4f3ef" stopOpacity="0.1" />
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.09" />
+            <stop offset="50%" stopColor="#525257" stopOpacity="0.12" />
+            <stop offset="100%" stopColor="#080808" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="asta-wave-l-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.52)" />
+            <stop offset="55%" stopColor="rgba(255,255,255,0.18)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0)" />
           </linearGradient>
         </defs>
         <path
@@ -45,13 +50,19 @@ export function LoginBackground() {
         />
         <path
           d="M -20 88 C 165 215 130 415 268 606 C 378 756 445 876 565 1035"
-          stroke="rgba(255,255,255,0.55)"
-          strokeWidth="2"
+          stroke="url(#asta-wave-l-edge)"
+          strokeWidth="1.5"
+          fill="none"
+        />
+        <path
+          d="M 40 -10 C 210 135 160 325 315 495 C 450 645 535 795 795 1030"
+          stroke="rgba(255,255,255,0.16)"
+          strokeWidth="1"
           fill="none"
         />
       </svg>
 
-      {/* Soft sweeping mid grayscale wave */}
+      {/* Soft sweeping mid dark ribbon */}
       <svg
         className={styles.waveMid}
         viewBox="0 0 1600 500"
@@ -60,18 +71,24 @@ export function LoginBackground() {
       >
         <defs>
           <linearGradient id="asta-wave-m" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#e6e4df" stopOpacity="0.7" />
-            <stop offset="50%" stopColor="#cac8c2" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#dedcd7" stopOpacity="0.55" />
+            <stop offset="0%" stopColor="#1e1e21" stopOpacity="0.48" />
+            <stop offset="50%" stopColor="#2c2c30" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#0a0a0c" stopOpacity="0.42" />
           </linearGradient>
         </defs>
         <path
           d="M -60 290 C 260 120 560 390 920 260 C 1220 150 1400 90 1660 180 L 1660 540 L -60 540 Z"
           fill="url(#asta-wave-m)"
         />
+        <path
+          d="M -60 290 C 260 120 560 390 920 260 C 1220 150 1400 90 1660 180"
+          stroke="rgba(255,255,255,0.14)"
+          strokeWidth="1.2"
+          fill="none"
+        />
       </svg>
 
-      {/* Right deep obsidian foreground fold */}
+      {/* Right deep charcoal foreground fold with subtle white rim */}
       <svg
         className={styles.waveRight}
         viewBox="0 0 900 600"
@@ -80,13 +97,18 @@ export function LoginBackground() {
       >
         <defs>
           <linearGradient id="asta-wave-r1" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#35353a" stopOpacity="0.95" />
-            <stop offset="55%" stopColor="#1c1c20" stopOpacity="0.98" />
-            <stop offset="100%" stopColor="#09090b" stopOpacity="1" />
+            <stop offset="0%" stopColor="#222225" stopOpacity="0.72" />
+            <stop offset="55%" stopColor="#111113" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#080808" stopOpacity="0.96" />
           </linearGradient>
           <linearGradient id="asta-wave-r2" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#b5b3ae" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#4c4c52" stopOpacity="0.25" />
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.1" />
+            <stop offset="100%" stopColor="#2a2a2e" stopOpacity="0.06" />
+          </linearGradient>
+          <linearGradient id="asta-wave-r-edge" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="rgba(255,255,255,0.05)" />
+            <stop offset="55%" stopColor="rgba(255,255,255,0.34)" />
+            <stop offset="100%" stopColor="rgba(255,255,255,0.08)" />
           </linearGradient>
         </defs>
         <path
@@ -99,7 +121,7 @@ export function LoginBackground() {
         />
         <path
           d="M 182 618 C 382 412 612 292 940 267"
-          stroke="rgba(255,255,255,0.42)"
+          stroke="url(#asta-wave-r-edge)"
           strokeWidth="1.5"
           fill="none"
         />

@@ -119,7 +119,7 @@ export default function ShootCalendarPage() {
                     <div className="space-y-1">
                       {dayShoots.map(s => (
                         <Link key={s.id} href={`/app/video/shoots/${s.id}`}
-                          className={`block rounded px-1.5 py-1 text-[11px] leading-tight border ${s.status === 'CANCELLED' ? 'bg-zinc-100 border-zinc-200 text-zinc-500 line-through' : s.status === 'COMPLETED' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-primary/10 border-primary/30 hover:bg-primary/20'}`}>
+                          className={`block rounded px-1.5 py-1 text-[11px] leading-tight border ${s.status === 'CANCELLED' ? 'bg-[#181818] border-[#292929] text-[#737373] line-through' : s.status === 'COMPLETED' ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-300' : 'bg-white/10 border-white/20 text-white hover:bg-white/15'}`}>
                           <span className="font-semibold">{s.startTime}</span> {s.title}
                         </Link>
                       ))}

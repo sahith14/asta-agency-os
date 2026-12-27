@@ -221,20 +221,20 @@ function VideoCard({ row, employees, userId, roles, onDone }: { row: Row; employ
 
           <div className="mt-3 flex items-center gap-1.5 text-xs">
             {hasScript ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 px-2 py-0.5 font-medium">
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/15 text-emerald-300 px-2 py-0.5 font-medium">
                 <FileText className="h-3 w-3" />Script ready
               </span>
             ) : latest ? (
-              <span className="inline-flex items-center gap-1 rounded-full border bg-stone-100 text-stone-600 px-2 py-0.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#292929] bg-[#181818] text-[#A3A3A3] px-2 py-0.5">
                 <FileText className="h-3 w-3" />Brief v{latest.versionNumber} — no script yet
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-dashed text-muted-foreground px-2 py-0.5">
+              <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#333333] text-[#737373] px-2 py-0.5">
                 <FileText className="h-3 w-3" />No brief yet
               </span>
             )}
             {latest?.approvalStatus === 'INTERNAL_APPROVED' && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 px-2 py-0.5">Approved brief</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/15 text-emerald-300 px-2 py-0.5">Approved brief</span>
             )}
           </div>
 
@@ -247,7 +247,7 @@ function VideoCard({ row, employees, userId, roles, onDone }: { row: Row; employ
           <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
             <span>{row._count.versions} version{row._count.versions === 1 ? '' : 's'} · {row._count.comments} note{row._count.comments === 1 ? '' : 's'}</span>
             {row.deadline && (
-              <span className={overdue ? 'text-rose-600 font-semibold inline-flex items-center gap-1' : ''}>
+              <span className={overdue ? 'text-rose-400 font-semibold inline-flex items-center gap-1' : ''}>
                 {overdue && <AlertTriangle className="h-3.5 w-3.5" aria-label="Overdue" />}Due {fmtDate(row.deadline)}
               </span>
             )}

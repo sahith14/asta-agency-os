@@ -46,25 +46,39 @@ export function SlaRadarCard() {
   if (!radar) return null
 
   return (
-    <Card className={radar.totalAlerts > 0 ? 'border-amber-500/40' : ''}>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 pb-3">
-        <div>
-          <CardTitle className="text-base flex items-center gap-2">
+    <Card className={`relative overflow-hidden ${radar.totalAlerts > 0 ? 'border-amber-500/40' : 'border-[#292929]'}`}>
+      {/* Subtle monochrome silk wave backdrop matching mockup */}
+      <svg
+        className="pointer-events-none absolute right-0 top-0 h-full w-1/2 opacity-30"
+        viewBox="0 0 420 140"
+        fill="none"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d="M 40 140 C 120 40, 260 110, 420 12 L 420 140 Z" fill="rgba(255,255,255,0.06)" />
+        <path d="M 40 140 C 120 40, 260 110, 420 12" stroke="rgba(255,255,255,0.22)" strokeWidth="1" fill="none" />
+      </svg>
+      <CardHeader className="relative z-10 flex-row flex-wrap items-center justify-between gap-2 pb-3">
+        <div className="space-y-1.5">
+          <CardTitle className="text-base flex items-center gap-2 text-white">
             {radar.totalAlerts > 0 ? (
-              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <AlertTriangle className="h-4 w-4 text-amber-400" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-[#A3A3A3]" />
             )}
             Needs Attention — SLA Radar
           </CardTitle>
+          <Badge
+            variant={radar.totalAlerts > 0 ? 'destructive' : 'secondary'}
+            className={radar.totalAlerts === 0 ? 'bg-[#1f1f1f] text-[#A3A3A3] border border-[#292929] font-medium' : ''}
+          >
+            {radar.totalAlerts === 0 ? 'All clear' : `${radar.totalAlerts} alert${radar.totalAlerts === 1 ? '' : 's'}`}
+          </Badge>
         </div>
-        <Badge variant={radar.totalAlerts > 0 ? 'destructive' : 'secondary'}>
-          {radar.totalAlerts === 0 ? 'All clear' : `${radar.totalAlerts} alert${radar.totalAlerts === 1 ? '' : 's'}`}
-        </Badge>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="relative z-10 space-y-4">
         {radar.totalAlerts === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-[#A3A3A3]">
             No delayed edits, overdue client reviews, unconfirmed upcoming shoots, or pending invoice alerts right now.
           </p>
         ) : (

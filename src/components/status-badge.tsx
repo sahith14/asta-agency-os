@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   return (
-    <Badge variant="outline" className={cn('font-medium', STATUS_COLORS[status] ?? 'bg-stone-100 text-stone-700 border-stone-200', className)}>
+    <Badge variant="outline" className={cn('font-medium', STATUS_COLORS[status] ?? 'bg-[#181818] text-[#A3A3A3] border-[#292929]', className)}>
       {status.replaceAll('_', ' ')}
     </Badge>
   )
@@ -14,10 +14,10 @@ export function StatusBadge({ status, className }: { status: string; className?:
 
 export function PriorityBadge({ priority }: { priority: string }) {
   const colors: Record<string, string> = {
-    URGENT: 'bg-rose-100 text-rose-800 border-rose-300',
-    HIGH: 'bg-orange-50 text-orange-700 border-orange-200',
-    MEDIUM: 'bg-stone-100 text-stone-700 border-stone-200',
-    LOW: 'bg-zinc-100 text-zinc-500 border-zinc-200',
+    URGENT: 'bg-rose-500/20 text-rose-300 border-rose-500/35',
+    HIGH: 'bg-orange-500/15 text-orange-300 border-orange-500/25',
+    MEDIUM: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
+    LOW: 'bg-[#141414] text-[#737373] border-[#292929]',
   }
   return (
     <Badge variant="outline" className={cn('font-medium', colors[priority] ?? colors.MEDIUM)}>

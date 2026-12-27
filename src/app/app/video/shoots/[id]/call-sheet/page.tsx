@@ -42,7 +42,7 @@ export default function CallSheetPage() {
   const deliverables = sheet.deliverableLinks.map(l => l.deliverable).filter(Boolean) as NonNullable<CallSheet['deliverableLinks'][0]['deliverable']>[]
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-[#080808] text-white print:bg-white print:text-black">
       <div className="max-w-3xl mx-auto p-8 print:p-0">
         <div className="print:hidden mb-6 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">
@@ -62,7 +62,7 @@ export default function CallSheetPage() {
           />
         </div>
 
-        <header className="border-b-2 border-black pb-4 mb-6 flex justify-between items-start">
+        <header className="border-b-2 border-[#292929] print:border-black pb-4 mb-6 flex justify-between items-start">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest">Call Sheet</p>
             <h1 className="text-2xl font-bold">{sheet.title}</h1>
@@ -93,7 +93,7 @@ export default function CallSheetPage() {
           <h2 className="font-bold uppercase text-xs tracking-wider mb-2">Crew</h2>
           <table className="w-full text-sm border-collapse">
             <tbody>
-              {sheet.manager && <tr className="border-b"><td className="py-1.5 pr-4 font-semibold">{sheet.manager.name}</td><td className="text-neutral-600">Shoot Manager</td></tr>}
+              {sheet.manager && <tr className="border-b border-[#292929] print:border-neutral-300"><td className="py-1.5 pr-4 font-semibold">{sheet.manager.name}</td><td className="text-[#A3A3A3] print:text-neutral-600">Shoot Manager</td></tr>}
               {sheet.assignments.filter(a => a.crewRole !== 'MANAGER').map(a => (
                 <tr key={a.employee.name + a.crewRole} className="border-b">
                   <td className="py-1.5 pr-4 font-semibold">{a.employee.name}{a.employee.phone ? <span className="font-normal"> · {a.employee.phone}</span> : null}</td>
@@ -142,7 +142,7 @@ export default function CallSheetPage() {
           </section>
         )}
 
-        <footer className="border-t pt-3 text-[11px] text-gray-500 flex justify-between">
+        <footer className="border-t border-[#292929] print:border-neutral-300 pt-3 text-[11px] text-[#737373] print:text-gray-500 flex justify-between">
           <span>AgencyOS Studio — generated call sheet</span>
           <span>Internal-only information is excluded by design</span>
         </footer>

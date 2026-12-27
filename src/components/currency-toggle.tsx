@@ -26,7 +26,7 @@ export function CurrencyToggle({ className }: { className?: string }) {
       role="radiogroup"
       aria-label="Display currency"
       title="Display currency — affects how amounts are shown"
-      className={cn('inline-flex h-9 items-center rounded-md border bg-muted/40 p-0.5', className)}
+      className={cn('inline-flex h-9 items-center rounded-lg border border-[#292929] bg-[#111111] p-0.5', className)}
     >
       {CURRENCY_OPTIONS.map(c => (
         <button
@@ -37,10 +37,10 @@ export function CurrencyToggle({ className }: { className?: string }) {
           aria-label={`${c.label} (${c.symbol})`}
           onClick={() => pick(c.code)}
           className={cn(
-            'inline-flex h-8 min-w-9 items-center justify-center rounded-sm px-2 text-sm font-semibold transition-colors',
+            'inline-flex h-7.5 min-w-8 items-center justify-center rounded-md px-2 text-xs font-semibold transition-colors',
             current === c.code
-              ? 'bg-background text-foreground shadow-sm border'
-              : 'text-muted-foreground hover:text-foreground',
+              ? 'bg-[#242424] text-white border border-[#363636]'
+              : 'text-[#737373] hover:text-white',
           )}
         >
           {c.symbol}

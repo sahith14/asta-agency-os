@@ -318,7 +318,7 @@ function VideoRow({ r, canEditRow, canDelete, isManager, onSaved }: {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold truncate">{r.title}</p>
-              {overdue && <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" aria-label="Overdue" />}
+              {overdue && <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" aria-label="Overdue" />}
             </div>
             <p className="text-xs text-muted-foreground truncate">
               {r.reference} · {r.project.name} · {r._count.versions} version{r._count.versions === 1 ? '' : 's'}
@@ -331,7 +331,7 @@ function VideoRow({ r, canEditRow, canDelete, isManager, onSaved }: {
               : <span className="text-xs text-muted-foreground">No crew yet</span>}
           </div>
           <div className="hidden sm:block text-xs text-muted-foreground text-right shrink-0">
-            {r.deadline && <span className={overdue ? 'text-rose-600 font-medium' : ''}>Due {fmtDate(r.deadline)}</span>}
+            {r.deadline && <span className={overdue ? 'text-rose-400 font-medium' : ''}>Due {fmtDate(r.deadline)}</span>}
           </div>
           <PriorityBadge priority={r.priority} />
           <StageBadge status={r.status} />

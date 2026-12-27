@@ -27,10 +27,10 @@ interface Item {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  AVAILABLE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  RESERVED: 'bg-sky-50 text-sky-700 border-sky-200',
-  MAINTENANCE: 'bg-amber-50 text-amber-700 border-amber-200',
-  RETIRED: 'bg-zinc-100 text-zinc-500 border-zinc-200',
+  AVAILABLE: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  RESERVED: 'bg-sky-500/15 text-sky-300 border-sky-500/25',
+  MAINTENANCE: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
+  RETIRED: 'bg-[#181818] text-[#737373] border-[#292929]',
 }
 
 /* ── Delete — allowed while the kit has no reservation history ───────── */

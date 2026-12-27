@@ -26,11 +26,11 @@ import {
 
 const EMPLOYMENT_STATUSES = ['ACTIVE', 'ON_LEAVE', 'PROBATION', 'CONTRACT', 'INACTIVE'] as const
 const EMPLOYMENT_BADGES: Record<string, string> = {
-  ACTIVE: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  ON_LEAVE: 'bg-amber-50 text-amber-800 border-amber-200',
-  PROBATION: 'bg-stone-100 text-stone-700 border-stone-200',
-  CONTRACT: 'bg-stone-100 text-stone-700 border-stone-200',
-  INACTIVE: 'bg-zinc-100 text-zinc-500 border-zinc-200',
+  ACTIVE: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  ON_LEAVE: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
+  PROBATION: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
+  CONTRACT: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
+  INACTIVE: 'bg-[#141414] text-[#737373] border-[#292929]',
 }
 
 interface Workload { editing: number; writing: number; projects: number; tasks: number }
@@ -63,7 +63,7 @@ function PasswordReveal({ open, onOpenChange, name, password }: { open: boolean;
           <DialogTitle>Temporary password for {name}</DialogTitle>
           <DialogDescription>Must be changed at first sign-in.</DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2 rounded-md border bg-neutral-50 px-3 py-2.5">
+        <div className="flex items-center gap-2 rounded-md border border-[#292929] bg-[#111111] px-3 py-2.5">
           <code className="flex-1 font-mono text-sm tracking-wide break-all select-all">{password}</code>
           <Button type="button" variant="outline" size="sm" onClick={copy} aria-label="Copy temporary password">
             {copied ? <Check className="h-4 w-4 mr-1" /> : <Copy className="h-4 w-4 mr-1" />}{copied ? 'Copied' : 'Copy'}
@@ -92,7 +92,7 @@ function WorkloadChips({ workload }: { workload: Workload }) {
       {items.map(i => (
         <span
           key={i.label}
-          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs tabular-nums ${i.value > 0 ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-background text-muted-foreground border-neutral-200'}`}
+          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs tabular-nums ${i.value > 0 ? 'bg-white text-black border-white font-semibold' : 'bg-[#141414] text-[#737373] border-[#292929]'}`}
           title={`${i.value} open ${i.label}`}
         >
           <i.icon className="h-3 w-3" />{i.value}
@@ -118,13 +118,13 @@ function EmployeeCard({
     <Card className={`hover:border-primary/40 transition-colors h-full ${employee.isActive ? '' : 'opacity-70'}`}>
       <CardContent className="pt-5 space-y-3">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-sm font-semibold text-white" aria-hidden>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#242424] border border-[#333333] text-sm font-semibold text-white" aria-hidden>
             {initials || '?'}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold truncate">{employee.name}</p>
-              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${EMPLOYMENT_BADGES[employee.employmentStatus] ?? 'bg-stone-100 text-stone-700 border-stone-200'}`}>
+              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${EMPLOYMENT_BADGES[employee.employmentStatus] ?? 'bg-[#181818] text-[#A3A3A3] border-[#292929]'}`}>
                 {employee.employmentStatus.replaceAll('_', ' ').toLowerCase()}
               </span>
             </div>
@@ -133,10 +133,10 @@ function EmployeeCard({
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="outline" className="bg-neutral-900 text-white border-neutral-900 font-medium">{ROLE_LABELS[employee.role] ?? employee.role}</Badge>
-          {extraRoles.map(r => <Badge key={r} variant="outline" className="text-muted-foreground">{ROLE_LABELS[r] ?? r}</Badge>)}
-          {employee.mustChangePassword && <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200">temp password</Badge>}
-          {!employee.isActive && <Badge variant="outline" className="bg-zinc-100 text-zinc-500 border-zinc-200">deactivated</Badge>}
+          <Badge variant="outline" className="bg-white text-black border-white font-semibold">{ROLE_LABELS[employee.role] ?? employee.role}</Badge>
+          {extraRoles.map(r => <Badge key={r} variant="outline" className="text-[#A3A3A3] border-[#292929]">{ROLE_LABELS[r] ?? r}</Badge>)}
+          {employee.mustChangePassword && <Badge variant="outline" className="bg-amber-500/15 text-amber-300 border-amber-500/25">temp password</Badge>}
+          {!employee.isActive && <Badge variant="outline" className="bg-[#181818] text-[#737373] border-[#292929]">deactivated</Badge>}
         </div>
 
         <div className="space-y-1 text-xs text-muted-foreground">
@@ -305,7 +305,7 @@ function AddEmployeeDialog({ employees, onCreated, onReveal }: { employees: Empl
                 <div className="max-h-44 overflow-y-auto rounded-md border p-2 space-y-1">
                   {extraOptions.length === 0 && <p className="text-xs text-muted-foreground px-2 py-1.5">No roles match the filter.</p>}
                   {extraOptions.map(r => (
-                    <label key={r} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-neutral-50" htmlFor={`extra-${r}`}>
+                    <label key={r} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-[#202020]" htmlFor={`extra-${r}`}>
                       <Checkbox id={`extra-${r}`} checked={form.extraRoles.includes(r)} onCheckedChange={() => toggleExtra(r)} aria-label={`Extra role ${ROLE_LABELS[r] ?? r}`} />
                       <span className="truncate">{ROLE_LABELS[r] ?? r}</span>
                     </label>
@@ -561,7 +561,7 @@ export default function TeamPage() {
                 {Array.from(new Set([...CORE_ROLES, ...editForm.extraRoles]))
                   .filter(r => r !== editForm.role)
                   .map(r => (
-                    <label key={r} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-neutral-50" htmlFor={`edit-extra-${r}`}>
+                    <label key={r} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-[#202020]" htmlFor={`edit-extra-${r}`}>
                       <Checkbox
                         id={`edit-extra-${r}`}
                         checked={editForm.extraRoles.includes(r)}

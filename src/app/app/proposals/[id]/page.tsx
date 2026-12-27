@@ -431,8 +431,8 @@ export default function ProposalEditorPage() {
 
       {/* Accepted Kickoff Summary */}
       {proposal.status === 'ACCEPTED' && (
-        <Alert className="border-emerald-500/40 bg-emerald-50/50 dark:bg-emerald-950/20">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <Alert className="border-emerald-500/35 bg-emerald-500/10 text-emerald-200">
+          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
           <AlertTitle>Accepted by {proposal.acceptedByName} on {fmtDateTime(proposal.acceptedAt)}</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center gap-3 mt-1">
             {linked?.client && <span>Client: <strong>{linked.client.name}</strong></span>}

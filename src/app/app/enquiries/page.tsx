@@ -38,12 +38,12 @@ interface Enquiry {
 const STATUSES = ['NEW', 'IN_PROGRESS', 'FOLLOW_UP', 'QUALIFIED', 'CONVERTED', 'CLOSED'] as const
 
 const STATUS_BADGE: Record<string, string> = {
-  NEW: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
-  IN_PROGRESS: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  FOLLOW_UP: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200',
-  QUALIFIED: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  CONVERTED: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200',
-  CLOSED: 'bg-muted text-muted-foreground',
+  NEW: 'bg-blue-500/15 text-blue-300 border-blue-500/25',
+  IN_PROGRESS: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
+  FOLLOW_UP: 'bg-purple-500/15 text-purple-300 border-purple-500/25',
+  QUALIFIED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  CONVERTED: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/35',
+  CLOSED: 'bg-[#181818] text-[#737373] border-[#292929]',
 }
 
 export default function EnquiriesPage() {

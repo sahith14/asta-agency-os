@@ -134,9 +134,9 @@ function normalizeBrief(form: Record<string, string>): Record<string, unknown> {
 
 function BriefApprovalBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    DRAFT: 'bg-stone-100 text-stone-700 border-stone-200',
-    INTERNAL_APPROVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    CLIENT_APPROVED: 'bg-purple-50 text-purple-700 border-purple-200',
+    DRAFT: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
+    INTERNAL_APPROVED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+    CLIENT_APPROVED: 'bg-purple-500/15 text-purple-300 border-purple-500/25',
   }
   const labels: Record<string, string> = { DRAFT: 'Draft', INTERNAL_APPROVED: 'Internally approved', CLIENT_APPROVED: 'Client approved' }
   return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${styles[status] ?? styles.DRAFT}`}>{labels[status] ?? status}</span>
@@ -434,14 +434,14 @@ function CrewTab({ d, team, isAssigner, locked, reload }: { d: Deliverable; team
 
 function ReviewBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
-    PENDING_INTERNAL: 'bg-orange-50 text-orange-700 border-orange-200',
-    INTERNAL_REJECTED: 'bg-rose-50 text-rose-700 border-rose-200',
-    PENDING_CLIENT: 'bg-purple-50 text-purple-700 border-purple-200',
-    CLIENT_REJECTED: 'bg-rose-50 text-rose-700 border-rose-200',
-    APPROVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    SUPERSEDED: 'bg-zinc-100 text-zinc-500 border-zinc-200',
+    PENDING_INTERNAL: 'bg-orange-500/15 text-orange-300 border-orange-500/25',
+    INTERNAL_REJECTED: 'bg-rose-500/15 text-rose-300 border-rose-500/25',
+    PENDING_CLIENT: 'bg-purple-500/15 text-purple-300 border-purple-500/25',
+    CLIENT_REJECTED: 'bg-rose-500/15 text-rose-300 border-rose-500/25',
+    APPROVED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+    SUPERSEDED: 'bg-[#181818] text-[#737373] border-[#292929]',
   }
-  return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${colors[status] ?? 'bg-stone-100 text-stone-700 border-stone-200'}`}>{REVIEW_STATUS_LABELS[status] ?? status.replaceAll('_', ' ')}</span>
+  return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${colors[status] ?? 'bg-[#181818] text-[#A3A3A3] border-[#292929]'}`}>{REVIEW_STATUS_LABELS[status] ?? status.replaceAll('_', ' ')}</span>
 }
 
 function VersionsTab({ deliverableId, versions, nextVersion, canUpload, onDone }: {
@@ -580,21 +580,21 @@ function VersionsTab({ deliverableId, versions, nextVersion, canUpload, onDone }
                           <div
                             key={c.id}
                             className={`text-xs rounded px-3 py-2 flex flex-wrap items-start justify-between gap-2 ${
-                              isResolved
-                                ? 'bg-emerald-50/70 border border-emerald-200/80 text-muted-foreground'
-                                : c.onBehalfOfClient
-                                  ? 'bg-primary/5 border border-primary/20'
-                                  : 'bg-muted'
+                                isResolved
+                                  ? 'bg-emerald-500/10 border border-emerald-500/25 text-[#A3A3A3]'
+                                  : c.onBehalfOfClient
+                                    ? 'bg-white/5 border border-white/15'
+                                    : 'bg-[#181818]'
                             }`}
                           >
                             <p className={`min-w-0 flex-1 ${isResolved ? 'line-through decoration-muted-foreground/50' : ''}`}>
                               <strong>{c.authorName}</strong>
-                              {c.onBehalfOfClient && <span className="text-primary font-medium"> (client feedback — recorded for {c.recordedByName ?? 'the client'})</span>}
+                              {c.onBehalfOfClient && <span className="text-white font-medium"> (client feedback — recorded for {c.recordedByName ?? 'the client'})</span>}
                               {c.timecode ? <span className="text-muted-foreground"> @ {c.timecode}</span> : null}: {c.body}
                             </p>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {isResolved && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-emerald-700">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-emerald-400">
                                   <CheckCircle2 className="h-3 w-3" /> Resolved
                                 </span>
                               )}
@@ -957,7 +957,7 @@ export default function DeliverableWorkspacePage() {
           <div className="flex flex-wrap items-center gap-2">
             <StageBadge status={d.status} />
             {d.deadline && (
-              <span className={`text-xs ${overdue ? 'text-rose-600 font-semibold inline-flex items-center gap-1' : 'text-muted-foreground'}`}>
+              <span className={`text-xs ${overdue ? 'text-rose-400 font-semibold inline-flex items-center gap-1' : 'text-muted-foreground'}`}>
                 {overdue && <AlertTriangle className="h-3.5 w-3.5" aria-label="Overdue" />}Due {fmtDate(d.deadline)}
               </span>
             )}
@@ -1143,7 +1143,7 @@ export default function DeliverableWorkspacePage() {
               {d.replacedBy.length > 0 && (
                 <p><span className="text-muted-foreground">Replaced by:</span> {d.replacedBy.map(r => <Link key={r.id} href={`/app/video/deliverables/${r.id}`} className="underline mr-1">{r.title}</Link>)}</p>
               )}
-              {d.cancelReason && <p className="text-xs text-rose-700"><span className="text-muted-foreground">Cancel reason:</span> {d.cancelReason}</p>}
+              {d.cancelReason && <p className="text-xs text-rose-400"><span className="text-muted-foreground">Cancel reason:</span> {d.cancelReason}</p>}
               {d.deliveredAt && <p className="pt-2 border-t"><span className="text-muted-foreground">Delivered:</span> {fmtDateTime(d.deliveredAt)}{d.deliveryReference ? ` · ${d.deliveryReference}` : ''}</p>}
             </CardContent>
           </Card>

@@ -171,7 +171,7 @@ export default function MediaLibraryPage() {
                   {a.notes && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{a.notes}</p>}
                   <div className="mt-2 flex items-center gap-2">
                     <StatusBadge status={a.status} />
-                    {a.accessScope === 'CLIENT' && <span className="text-[10px] uppercase font-semibold border rounded px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border-emerald-200">Client-visible</span>}
+                    {a.accessScope === 'CLIENT' && <span className="text-[10px] uppercase font-semibold border rounded px-1.5 py-0.5 bg-emerald-500/15 text-emerald-300 border-emerald-500/25">Client-visible</span>}
                   </div>
                   {a.externalUrl && (
                     <a href={a.externalUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline underline-offset-2 mt-2 block truncate">Open external reference ↗</a>
