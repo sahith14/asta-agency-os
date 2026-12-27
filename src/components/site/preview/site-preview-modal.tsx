@@ -18,6 +18,10 @@ import { ArrowUpRight, X } from 'lucide-react'
 import { isEmbedUrl } from '@/lib/embeds'
 import { useSitePreview } from './site-preview-store'
 
+function isHiddenHost(url: string): boolean {
+  return /(^|[./:@])(space-z\.ai|z\.ai|z-ai\.com)(\/|:|$|\?)/i.test(url)
+}
+
 export function SitePreviewModal() {
   const { open, target, closePreview } = useSitePreview()
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -40,7 +44,10 @@ export function SitePreviewModal() {
 
   if (!open || !target) return null
 
-  const prettyUrl = target.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
+  const hideHost = isHiddenHost(target.url)
+  const prettyUrl = hideHost
+    ? 'Live website preview'
+    : target.url.replace(/^https?:\/\//, '').replace(/\/$/, '')
   // Official embed players (YouTube / Instagram / Vimeo) are iframe-friendly
   // by design — always live-preview them, whatever older rows may say.
   const liveFrame = target.embeddable || isEmbedUrl(target.url)
@@ -73,15 +80,17 @@ export function SitePreviewModal() {
             <p className="truncate font-dharma text-lg leading-tight sm:text-xl">{target.title}</p>
             <p className="mono-label truncate text-white/45">{prettyUrl}</p>
           </div>
-          <a
-            href={target.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mono-label inline-flex min-h-11 items-center gap-2 border border-white bg-white px-4 text-[0.62rem] text-black transition-colors duration-300 hover:bg-transparent hover:text-white"
-          >
-            Open live site
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
+          {!hideHost && (
+            <a
+              href={target.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mono-label inline-flex min-h-11 items-center gap-2 border border-white bg-white px-4 text-[0.62rem] text-black transition-colors duration-300 hover:bg-transparent hover:text-white"
+            >
+              Open live site
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
           <button
             ref={closeRef}
             type="button"
@@ -120,9 +129,11 @@ export function SitePreviewModal() {
                 <div className="absolute inset-0 bg-black" />
               )}
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-black/70 px-6 text-center">
-                <p className="mono-label text-white/60">THIS SITE BLOCKS IN-SITE EMBEDDING</p>
+                <p className="mono-label text-white/60">PREVIEW SCREENSHOT</p>
                 <p className="max-w-md text-pretty text-sm leading-relaxed text-white/70 sm:text-base">
-                  {prettyUrl} refuses to be framed by other sites — open it live in a new tab.
+                  {hideHost
+                    ? 'Interactive preview is unavailable for this site — showing captured showcase view.'
+                    : `${prettyUrl} refuses to be framed by other sites — open it live in a new tab.`}
                 </p>
                 {/* YouTube/Instagram homepages can't be framed, but their
                     videos can — point the user to the fix instead of a wall */}
@@ -132,15 +143,17 @@ export function SitePreviewModal() {
                     LIVE-PLAY RIGHT HERE, EMBEDDED.
                   </p>
                 )}
-                <a
-                  href={target.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mono-label inline-flex min-h-12 items-center gap-2 border border-white bg-white px-7 text-[0.72rem] text-black transition-colors duration-300 hover:bg-black hover:text-white"
-                >
-                  Open live site
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
+                {!hideHost && (
+                  <a
+                    href={target.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mono-label inline-flex min-h-12 items-center gap-2 border border-white bg-white px-7 text-[0.72rem] text-black transition-colors duration-300 hover:bg-black hover:text-white"
+                  >
+                    Open live site
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </div>
           )}

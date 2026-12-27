@@ -114,15 +114,17 @@ export function PortfolioCard({ item, index }: { item: PortfolioCardItem; index:
                 Preview
                 <span aria-hidden="true" className="mono-label text-[0.55rem] text-white/40">IN-SITE</span>
               </button>
-              <a
-                href={item.projectUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="inline-flex items-center gap-1.5 text-[0.72rem] font-medium uppercase tracking-[0.16em] text-white/75 transition-colors duration-300 hover:text-white"
-              >
-                Visit site
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              {!/(^|[./:@])(space-z\.ai|z\.ai|z-ai\.com)(\/|:|$|\?)/i.test(item.projectUrl) && (
+                <a
+                  href={item.projectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="inline-flex items-center gap-1.5 text-[0.72rem] font-medium uppercase tracking-[0.16em] text-white/75 transition-colors duration-300 hover:text-white"
+                >
+                  Visit site
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
             </>
           )}
           {item.isVideo && item.mediaUrl && (
