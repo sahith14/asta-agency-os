@@ -151,7 +151,7 @@ export default async function PortfolioPage({
             </Link>
           </div>
         ) : (
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-12" data-testid="portfolio-grid">
+          <div className="mt-12 grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8 lg:gap-y-12" data-testid="portfolio-grid">
             {cards.map((item, i) => (
               <PortfolioCard key={item.id} item={item} index={i} />
             ))}

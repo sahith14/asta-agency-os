@@ -322,7 +322,7 @@ export function UltraWork({ items }: { items: ShowroomItem[] }) {
                 Nothing published in this category yet.
               </p>
             ) : (
-              <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:gap-6">
+              <div className="mt-10 grid grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:gap-6">
                 {shown.map((item, idx) => (
                   <motion.div
                     key={`${filter}-${item.id}`}
