@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { ZodSchema, ZodError } from 'zod'
-import { jsonError, SESSION_COOKIE, getAuthUserByToken, type AuthUser } from '@/lib/auth'
+import { jsonError, SESSION_COOKIE, getAuthUser, getAuthUserByToken, type AuthUser } from '@/lib/auth'
 import { ROLES } from '@/lib/constants'
 
 // Server re-export of the client-safe capability matrix so existing server
@@ -101,11 +101,8 @@ const requestStore = new AsyncLocalStorage<NextRequest>()
 async function loadAuthUser(): Promise<{ user: AuthUser | null; req: NextRequest | null }> {
   const req = requestStore.getStore() ?? null
   if (req) {
-    const header = req.headers.get('authorization')
-    const bearer = header?.startsWith('Bearer ') ? header.slice(7).trim() : null
-    const token = bearer ?? req.cookies.get(SESSION_COOKIE)?.value ?? null
-    if (!token) return { user: null, req }
-    return { user: await getAuthUserByToken(token), req }
+    // Shared auth helper: valid HttpOnly cookie takes precedence; valid Bearer is API-client fallback.
+    return { user: await getAuthUser(req), req }
   }
   // Fallback (no ALS context): cookie jar from next/headers.
   const jar = await cookies()

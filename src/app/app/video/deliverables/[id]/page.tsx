@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { api, fmtDate, fmtDateTime, getStoredToken } from '@/lib/client'
+import { api, fmtDate, fmtDateTime, setStoredToken } from '@/lib/client'
 import { anyRoleCan } from '@/lib/rbac-shared'
 import { StageBadge, STAGE_LABELS, REVIEW_STATUS_LABELS, SOCIAL_STATUS_LABELS } from '@/components/pipeline-status'
 import { ReviewLinkManager } from '@/components/review-link-manager'
@@ -465,8 +465,7 @@ function VersionsTab({ deliverableId, versions, nextVersion, canUpload, onDone }
       await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest()
         xhr.open('POST', `/api/video/deliverables/${deliverableId}/versions`)
-        const token = getStoredToken()
-        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+        xhr.withCredentials = true
         xhr.upload.onprogress = ev => {
           if (ev.lengthComputable) setProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)))
         }
@@ -476,7 +475,15 @@ function VersionsTab({ deliverableId, versions, nextVersion, canUpload, onDone }
           let data: { error?: string } = {}
           try { data = JSON.parse(xhr.responseText) as { error?: string } } catch { /* non-JSON */ }
           if (xhr.status >= 200 && xhr.status < 300) resolve()
-          else reject(new Error(data.error ?? `Upload failed (${xhr.status})`))
+          else {
+            if (xhr.status === 401) {
+              setStoredToken(null)
+              if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+                window.location.href = '/login?expired=1'
+              }
+            }
+            reject(new Error(data.error ?? `Upload failed (${xhr.status})`))
+          }
         }
         const fd = new FormData()
         fd.append('file', file)

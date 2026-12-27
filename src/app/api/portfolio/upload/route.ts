@@ -72,7 +72,8 @@ export async function POST(req: NextRequest) {
   const name = `${randomUUID()}.${ext}`
   fs.writeFileSync(path.join(dir, name), bytes)
 
-  const url = `/${UPLOAD_DIR.replace(/^public\//, '')}/${name}` // /uploads/portfolio/<uuid>.<ext>
+  // Always serve via the runtime upload route so standalone builds & mounted volumes work.
+  const url = `/api/uploads/portfolio/${name}`
 
   await audit(
     { userType: 'EMPLOYEE', userId: user.userId, name: user.name },

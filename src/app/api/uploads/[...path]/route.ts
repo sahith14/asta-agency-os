@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
+import { Readable } from 'stream'
 import { getAuthUser } from '@/lib/auth'
 import { isSafeUploadSegment } from '@/lib/upload-security'
 
@@ -33,97 +34,173 @@ const INLINE_EXTS = new Set([
   '.mp3', '.wav', '.ogg', '.m4a',
 ])
 
+type RangeResult =
+  | { kind: 'valid'; start: number; end: number }
+  | { kind: 'invalid' }
+
+function parseByteRange(rangeHeader: string, fileSize: number): RangeResult {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim())
+  if (!match) return { kind: 'invalid' }
+  const [, rawStart, rawEnd] = match
+  if (!rawStart && !rawEnd) return { kind: 'invalid' }
+  if (fileSize <= 0) return { kind: 'invalid' }
+
+  if (!rawStart) {
+    // Suffix range: bytes=-N (last N bytes)
+    const suffixLen = Number.parseInt(rawEnd, 10)
+    if (!Number.isFinite(suffixLen) || suffixLen <= 0) return { kind: 'invalid' }
+    const start = Math.max(0, fileSize - suffixLen)
+    return { kind: 'valid', start, end: fileSize - 1 }
+  }
+
+  const start = Number.parseInt(rawStart, 10)
+  const end = rawEnd ? Math.min(Number.parseInt(rawEnd, 10), fileSize - 1) : fileSize - 1
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start > end || start >= fileSize) {
+    return { kind: 'invalid' }
+  }
+  return { kind: 'valid', start, end }
+}
+
+async function resolveUpload(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  const { path: segments } = await ctx.params
+  if (!segments || segments.length < 2 || segments.length > 3) {
+    return { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) }
+  }
+  if (!segments.every(isSafeUploadSegment)) {
+    return { error: NextResponse.json({ error: 'Invalid path' }, { status: 400 }) }
+  }
+
+  const bucket = segments[0]
+  if (bucket !== 'portfolio' && bucket !== 'versions' && bucket !== 'galaxy') {
+    return { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) }
+  }
+
+  if (bucket === 'versions' || bucket === 'galaxy') {
+    const user = await getAuthUser(req)
+    if (!user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) }
+    if (user.userType !== 'EMPLOYEE') {
+      return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
+    }
+  }
+
+  const baseDir = path.resolve(process.cwd(), 'public', 'uploads', bucket)
+  const candidatePath = path.resolve(baseDir, ...segments.slice(1))
+  if (!candidatePath.startsWith(baseDir + path.sep)) {
+    return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
+  }
+
+  if (!fs.existsSync(candidatePath)) {
+    return { error: NextResponse.json({ error: 'File not found' }, { status: 404 }) }
+  }
+
+  // Prevent symlink escape outside the allowed bucket directory.
+  const realBase = fs.realpathSync(baseDir)
+  const realFile = fs.realpathSync(candidatePath)
+  if (!realFile.startsWith(realBase + path.sep)) {
+    return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
+  }
+
+  const stat = fs.statSync(realFile)
+  if (!stat.isFile()) {
+    return { error: NextResponse.json({ error: 'File not found' }, { status: 404 }) }
+  }
+
+  const ext = path.extname(realFile).toLowerCase()
+  const mime = MIME_BY_EXT[ext]
+  if (!mime) {
+    return { error: NextResponse.json({ error: 'Unsupported file type' }, { status: 415 }) }
+  }
+
+  return { bucket, filePath: realFile, fileSize: stat.size, ext, mime }
+}
+
+const MAX_RANGE_CHUNK = 4 * 1024 * 1024 // 4 MB max per 206 chunk keeps RAM bounded while emitting Content-Length
+
 /**
  * Runtime upload server (works reliably under Next.js `output: "standalone"`
- * and persistent Docker volumes mounted outside the build artifact).
+ * and mounted persistent volumes).
  * - `/api/uploads/portfolio/<file>`: public (displayed on public website)
  * - `/api/uploads/versions/<file>`: staff-authenticated only
  * - `/api/uploads/galaxy/<file>`: staff-authenticated only (with Range support)
  */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
-  const { path: segments } = await ctx.params
-  if (!segments || segments.length < 2 || segments.length > 3) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  }
-  if (!segments.every(isSafeUploadSegment)) {
-    return NextResponse.json({ error: 'Invalid path' }, { status: 400 })
-  }
+  const resolved = await resolveUpload(req, ctx)
+  if ('error' in resolved) return resolved.error
 
-  const bucket = segments[0]
-  if (bucket !== 'portfolio' && bucket !== 'versions' && bucket !== 'galaxy') {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 })
-  }
-
-  if (bucket === 'versions' || bucket === 'galaxy') {
-    const user = await getAuthUser(req)
-    if (!user) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
-    if (bucket === 'galaxy' && user.userType !== 'EMPLOYEE') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
-  }
-
-  const baseDir = path.resolve(process.cwd(), 'public', 'uploads', bucket)
-  const filePath = path.resolve(baseDir, ...segments.slice(1))
-  if (!filePath.startsWith(baseDir + path.sep)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  }
-
-  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
-    return NextResponse.json({ error: 'File not found' }, { status: 404 })
-  }
-
-  const ext = path.extname(filePath).toLowerCase()
-  const mime = MIME_BY_EXT[ext]
-  if (!mime) {
-    return NextResponse.json({ error: 'Unsupported file type' }, { status: 415 })
-  }
-
-  const stat = fs.statSync(filePath)
-  const fileSize = stat.size
+  const { bucket, filePath, fileSize, ext, mime } = resolved
+  const isMedia = mime.startsWith('video/') || mime.startsWith('audio/')
+  const cacheControl = bucket === 'portfolio' ? 'public, max-age=86400' : 'private, no-store'
   const disposition = bucket === 'galaxy' && !INLINE_EXTS.has(ext)
     ? `attachment; filename="${path.basename(filePath)}"`
     : undefined
 
-  // Support byte-range streaming for video/audio playback
+  // Support byte-range streaming for video/audio playback & seeking
   const rangeHeader = req.headers.get('range')
-  if (rangeHeader && (mime.startsWith('video/') || mime.startsWith('audio/'))) {
-    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim())
-    if (match) {
-      const start = match[1] ? Number.parseInt(match[1], 10) : 0
-      const end = match[2] ? Math.min(Number.parseInt(match[2], 10), fileSize - 1) : fileSize - 1
-      if (!Number.isNaN(start) && !Number.isNaN(end) && start <= end && start < fileSize) {
-        const chunkLen = end - start + 1
-        const buf = Buffer.allocUnsafe(chunkLen)
-        const fd = fs.openSync(filePath, 'r')
-        try {
-          fs.readSync(fd, buf, 0, chunkLen, start)
-        } finally {
-          fs.closeSync(fd)
-        }
-        return new NextResponse(buf, {
-          status: 206,
-          headers: {
-            'Content-Type': mime,
-            'Content-Length': String(chunkLen),
-            'Content-Range': `bytes ${start}-${end}/${fileSize}`,
-            'Accept-Ranges': 'bytes',
-            'X-Content-Type-Options': 'nosniff',
-            'Cache-Control': bucket === 'portfolio' ? 'public, max-age=86400' : 'private, no-store',
-          },
-        })
-      }
+  if (rangeHeader && isMedia) {
+    const parsed = parseByteRange(rangeHeader, fileSize)
+    if (parsed.kind === 'invalid') {
+      return new NextResponse(null, {
+        status: 416,
+        headers: {
+          'Content-Range': `bytes */${fileSize}`,
+          'Accept-Ranges': 'bytes',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      })
     }
+
+    const start = parsed.start
+    const end = Math.min(parsed.end, start + MAX_RANGE_CHUNK - 1, fileSize - 1)
+    const chunkLen = end - start + 1
+    const buf = Buffer.allocUnsafe(chunkLen)
+    const fd = fs.openSync(filePath, 'r')
+    try {
+      fs.readSync(fd, buf, 0, chunkLen, start)
+    } finally {
+      fs.closeSync(fd)
+    }
+
+    return new NextResponse(buf, {
+      status: 206,
+      headers: {
+        'Content-Type': mime,
+        'Content-Length': String(chunkLen),
+        'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+        'Accept-Ranges': 'bytes',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': cacheControl,
+      },
+    })
   }
 
-  const data = fs.readFileSync(filePath)
+  const nodeStream = fs.createReadStream(filePath)
+  const webStream = Readable.toWeb(nodeStream) as unknown as ReadableStream<Uint8Array>
   const headers: Record<string, string> = {
     'Content-Type': mime,
-    'Content-Length': String(data.length),
-    'Accept-Ranges': mime.startsWith('video/') || mime.startsWith('audio/') ? 'bytes' : 'none',
+    'Content-Length': String(fileSize),
+    'Accept-Ranges': isMedia ? 'bytes' : 'none',
     'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': bucket === 'portfolio' ? 'public, max-age=86400' : 'private, no-store',
+    'Cache-Control': cacheControl,
   }
   if (disposition) headers['Content-Disposition'] = disposition
 
-  return new NextResponse(data, { status: 200, headers })
+  return new NextResponse(webStream, { status: 200, headers })
+}
+
+export async function HEAD(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
+  const resolved = await resolveUpload(req, ctx)
+  if ('error' in resolved) return resolved.error
+
+  const { bucket, fileSize, mime } = resolved
+  const isMedia = mime.startsWith('video/') || mime.startsWith('audio/')
+  return new Response(null, {
+    status: 200,
+    headers: {
+      'Content-Type': mime,
+      'Content-Length': String(fileSize),
+      'Accept-Ranges': isMedia ? 'bytes' : 'none',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': bucket === 'portfolio' ? 'public, max-age=86400' : 'private, no-store',
+    },
+  })
 }

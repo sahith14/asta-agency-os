@@ -63,26 +63,52 @@ export async function destroySession(token: string): Promise<void> {
 }
 
 /**
- * Resolve the session token from a request.
- * Primary: HttpOnly cookie (SameSite=Lax — works for top-level browsing).
- * Fallback: `Authorization: Bearer <token>` header — needed in embedded contexts
- * (e.g. preview-panel iframes) where browsers withhold SameSite=Lax cookies or
- * block third-party cookies entirely. The token is delivered to the client in the
- * login response body over the same origin, so this stays within the session model.
+ * Extract an explicit `Authorization: Bearer <token>` token, if present.
+ */
+export function getBearerToken(req: NextRequest): string | null {
+  const header = req.headers.get('authorization')
+  if (!header?.startsWith('Bearer ')) return null
+  const bearer = header.slice(7).trim()
+  return bearer || null
+}
+
+/**
+ * Extract the `agencyos_session` HttpOnly cookie value, if present.
+ */
+export function getCookieSessionToken(req: NextRequest): string | null {
+  const value = req.cookies.get(SESSION_COOKIE)?.value?.trim()
+  return value || null
+}
+
+/**
+ * Return candidate session tokens in strict precedence order:
+ *   1. HttpOnly `agencyos_session` cookie (preferred for browser requests so a
+ *      stale or different localStorage Bearer token never overrides a valid cookie).
+ *   2. `Authorization: Bearer <token>` header (fallback for explicit API clients
+ *      or embedded contexts where cookies are withheld).
+ */
+export function getSessionTokens(req: NextRequest): string[] {
+  const tokens: string[] = []
+  const cookie = getCookieSessionToken(req)
+  const bearer = getBearerToken(req)
+  if (cookie) tokens.push(cookie)
+  if (bearer && bearer !== cookie) tokens.push(bearer)
+  return tokens
+}
+
+/**
+ * Resolve the primary session token from a request (cookie first, Bearer fallback).
  */
 export function getSessionToken(req: NextRequest): string | null {
-  const header = req.headers.get('authorization')
-  if (header?.startsWith('Bearer ')) {
-    const bearer = header.slice(7).trim()
-    if (bearer) return bearer
-  }
-  return req.cookies.get(SESSION_COOKIE)?.value ?? null
+  return getCookieSessionToken(req) ?? getBearerToken(req)
 }
 
 export async function getAuthUser(req: NextRequest): Promise<AuthUser | null> {
-  const token = getSessionToken(req)
-  if (!token) return null
-  return getAuthUserByToken(token)
+  for (const token of getSessionTokens(req)) {
+    const user = await getAuthUserByToken(token)
+    if (user) return user
+  }
+  return null
 }
 
 /** Token → session user lookup shared by request-based and cookie-based guards. */

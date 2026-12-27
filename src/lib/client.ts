@@ -71,10 +71,11 @@ export interface UploadResult {
 }
 
 /**
- * Binary upload via XMLHttpRequest — unlike fetch it reports real upload
- * progress (so large videos show a % instead of a spinner that may look
- * stuck) and carries a hard timeout so a stalled proxy/gateway can never
- * leave the UI in "Uploading…" forever.
+ * Binary upload via XMLHttpRequest — reports real upload progress and carries
+ * a hard timeout. Uses the HttpOnly `agencyos_session` cookie by default
+ * (`withCredentials = true`) so stale legacy localStorage Bearer tokens cannot
+ * trigger false 401 errors. If an explicit Bearer token is requested and
+ * rejected with 401, clears it and retries once cookie-only.
  */
 export function uploadFile(
   path: string,
@@ -82,46 +83,63 @@ export function uploadFile(
   onProgress?: (pct: number) => void,
   timeoutMs = 5 * 60 * 1000,
   extraFields?: Record<string, string>,
+  options?: { bearerToken?: string | null },
 ): Promise<UploadResult> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', path)
-    xhr.timeout = timeoutMs
-    xhr.responseType = 'text'
+  const sendOnce = (bearerToken: string | null, allowCookieRetry: boolean): Promise<UploadResult> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', path)
+      xhr.withCredentials = true
+      xhr.timeout = timeoutMs
+      xhr.responseType = 'text'
 
-    const token = getStoredToken()
-    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      if (bearerToken) xhr.setRequestHeader('Authorization', `Bearer ${bearerToken}`)
 
-    xhr.upload.onprogress = e => {
-      if (e.lengthComputable && onProgress) onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)))
-    }
-    xhr.upload.onerror = () => reject(new ApiError('Network error while uploading — check your connection and try again', 0))
-    xhr.onerror = () => reject(new ApiError('Network error while uploading — check your connection and try again', 0))
-    xhr.ontimeout = () => reject(new ApiError('Upload timed out — the file may be too large for a slow connection', 0))
-    xhr.onabort = () => reject(new ApiError('Upload cancelled', 0))
-    xhr.onload = () => {
-      let data: { url?: string; kind?: string; sizeBytes?: number; originalName?: string; error?: string } = {}
-      try { data = JSON.parse(xhr.responseText) } catch { /* non-JSON */ }
-      if (xhr.status >= 200 && xhr.status < 300 && data.url) {
-        onProgress?.(100)
-        resolve({
-          url: data.url,
-          kind: data.kind ?? 'file',
-          sizeBytes: data.sizeBytes ?? file.size,
-          originalName: data.originalName ?? file.name,
-        })
-      } else {
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable && onProgress) onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)))
+      }
+      xhr.upload.onerror = () => reject(new ApiError('Network error while uploading — check your connection and try again', 0))
+      xhr.onerror = () => reject(new ApiError('Network error while uploading — check your connection and try again', 0))
+      xhr.ontimeout = () => reject(new ApiError('Upload timed out — the file may be too large for a slow connection', 0))
+      xhr.onabort = () => reject(new ApiError('Upload cancelled', 0))
+      xhr.onload = () => {
+        let data: { url?: string; kind?: string; sizeBytes?: number; originalName?: string; error?: string } = {}
+        try { data = JSON.parse(xhr.responseText) } catch { /* non-JSON */ }
+        if (xhr.status >= 200 && xhr.status < 300 && data.url) {
+          onProgress?.(100)
+          resolve({
+            url: data.url,
+            kind: data.kind ?? 'file',
+            sizeBytes: data.sizeBytes ?? file.size,
+            originalName: data.originalName ?? file.name,
+          })
+          return
+        }
+        if (xhr.status === 401 && allowCookieRetry && bearerToken) {
+          setStoredToken(null)
+          sendOnce(null, false).then(resolve, reject)
+          return
+        }
+        if (xhr.status === 401 && !path.startsWith('/api/auth/')) {
+          setStoredToken(null)
+          if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+            window.location.href = '/login?expired=1'
+          }
+        }
         reject(new ApiError(data.error ?? `Upload failed (${xhr.status})`, xhr.status))
       }
-    }
 
-    const fd = new FormData()
-    fd.append('file', file)
-    if (extraFields) {
-      for (const [k, v] of Object.entries(extraFields)) fd.append(k, v)
-    }
-    xhr.send(fd)
-  })
+      const fd = new FormData()
+      fd.append('file', file)
+      if (extraFields) {
+        for (const [k, v] of Object.entries(extraFields)) fd.append(k, v)
+      }
+      // Do NOT set Content-Type manually so the browser emits the multipart boundary.
+      xhr.send(fd)
+    })
+
+  const explicitBearer = options?.bearerToken?.trim() || null
+  return sendOnce(explicitBearer, Boolean(explicitBearer))
 }
 
 export function fmtDate(d?: string | Date | null): string {
