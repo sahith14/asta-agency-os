@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Cinzel } from 'next/font/google'
 import { cn } from '@/lib/utils'
 import { site } from '@/lib/site-content'
@@ -74,8 +75,10 @@ function MonoMark({ className }: { className?: string }) {
 
 export function MonoHeader() {
   const pathname = usePathname()
+  const reduced = useReducedMotion()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [hoverHref, setHoverHref] = useState<string | null>(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -128,30 +131,57 @@ export function MonoHeader() {
             </span>
           </Link>
 
-          {/* CENTER — absolute-centered nav so left/right stay balanced */}
+          {/* CENTER — iPhone Liquid Glass floating capsule nav (exact order) */}
           <nav
             aria-label="Main"
-            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 lg:flex xl:gap-8"
+            data-testid="desktop-glass-nav"
+            onPointerLeave={() => setHoverHref(null)}
+            style={{ fontFamily: 'var(--font-manrope), Manrope, ui-sans-serif, system-ui, sans-serif' }}
+            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/18 bg-[rgba(22,22,28,0.52)] p-1 shadow-[0_10px_32px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl backdrop-saturate-[180%] lg:flex"
           >
+            {/* Subtle top liquid-glass sheen hairline */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
+            />
             {MONO_NAV.map(l => {
               const active = isActive(pathname, l.href)
+              const lifted = hoverHref !== null ? hoverHref === l.href : active
               return (
                 <Link
                   key={l.href}
                   href={l.href}
                   aria-current={active ? 'page' : undefined}
+                  onPointerEnter={() => setHoverHref(l.href)}
                   className={cn(
-                    'group relative py-2 font-dharma text-[0.9rem] font-bold uppercase tracking-[0.09em] transition-colors duration-300',
-                    active ? 'text-white' : 'text-white/65 hover:text-white'
+                    'relative inline-flex items-center justify-center rounded-full px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                    lifted ? 'text-white' : 'text-white/62 hover:text-white',
                   )}
                 >
-                  {l.label}
-                  {active && (
-                    <span
+                  {lifted && (
+                    <motion.span
+                      layoutId="asta-desktop-glass-bubble"
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
+                      }
                       aria-hidden="true"
-                      className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-white"
+                      className={cn(
+                        'pointer-events-none absolute inset-0 rounded-full border',
+                        active && hoverHref === null
+                          ? 'border-white/28 bg-[linear-gradient(180deg,rgba(255,255,255,0.24)_0%,rgba(255,255,255,0.08)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.48),0_4px_14px_rgba(0,0,0,0.28)]'
+                          : 'border-white/22 bg-[linear-gradient(180deg,rgba(255,255,255,0.20)_0%,rgba(255,255,255,0.06)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]',
+                      )}
                     />
                   )}
+                  <motion.span
+                    animate={reduced ? undefined : { scale: lifted ? 1.04 : 1 }}
+                    transition={{ type: 'spring', stiffness: 520, damping: 30 }}
+                    className="relative z-10"
+                  >
+                    {l.label}
+                  </motion.span>
                 </Link>
               )
             })}
