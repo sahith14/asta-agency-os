@@ -399,7 +399,7 @@ export function VoiceStage({
       )}
 
       {/* Stage grid */}
-      <div className="p-4 grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-h-[420px] overflow-y-auto">
+      <div className="p-3 sm:p-4 grid gap-2.5 sm:gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-h-[42svh] sm:max-h-[420px] overflow-y-auto">
         {screenSharing && (
           <div
             onClick={() => setFocusedId(focusedId === 'local-screen' ? null : 'local-screen')}

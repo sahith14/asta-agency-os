@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import Link from 'next/link'
 import {
-  ArrowLeft, CalendarDays, Compass, Copy, Download, FileText, Hash, Loader2, MessageSquare, Paperclip, Pencil, Phone, Pin,
+  ArrowLeft, CalendarDays, Compass, Copy, Download, FileText, Hash, Loader2, Menu, MessageSquare, Paperclip, Pencil, Phone, Pin,
   Plus, Reply, Search, Send, Sparkles, Trash2, Upload, Users, Video, Volume2, X,
 } from 'lucide-react'
 
@@ -175,6 +175,8 @@ export default function GalaxyPage() {
   const [mtgEnd, setMtgEnd] = useState('11:00')
   const [mtgNotes, setMtgNotes] = useState('')
   const [showMembers, setShowMembers] = useState(true)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [mobileMembersOpen, setMobileMembersOpen] = useState(false)
   const [showPins, setShowPins] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -304,6 +306,7 @@ export default function GalaxyPage() {
     }
     if (serverId === 'meetings') {
       setActiveChannelId(null)
+      setMobileNavOpen(false)
       loadMeetings()
       return
     }
@@ -321,6 +324,8 @@ export default function GalaxyPage() {
       await loadBootstrap(false)
       setActiveServerId('dms')
       setActiveChannelId(res.channel.id)
+      setMobileNavOpen(false)
+      setMobileMembersOpen(false)
     } catch (e) {
       toast({ title: 'Could not open DM', description: e instanceof Error ? e.message : 'Error', variant: 'destructive' })
     }
@@ -481,7 +486,24 @@ export default function GalaxyPage() {
   const offlineMembers = members.filter(m => m.status === 'OFFLINE')
 
   return (
-    <div className="h-full flex bg-[#141418] text-white overflow-hidden select-none">
+    <div className="relative h-[100dvh] lg:h-full w-full flex bg-[#141418] text-white overflow-hidden select-none">
+      {/* Mobile backdrop for slide-over navigation / members drawers */}
+      {(mobileNavOpen || mobileMembersOpen) && (
+        <button
+          type="button"
+          aria-label="Close panel"
+          onClick={() => { setMobileNavOpen(false); setMobileMembersOpen(false) }}
+          className="fixed inset-0 z-30 bg-black/65 backdrop-blur-[2px] lg:hidden"
+        />
+      )}
+
+      {/* ── Left Drawer (Mobile slide-over / Desktop always-visible panes 1+2) ── */}
+      <div
+        data-testid="galaxy-left-drawer"
+        className={`fixed inset-y-0 left-0 z-40 flex h-full w-[min(320px,88vw)] shrink-0 shadow-2xl transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-auto lg:translate-x-0 lg:shadow-none ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
       {/* ── 1. Server Rail (Discord-style) ───────────────────────────────── */}
       <div className="w-[68px] shrink-0 bg-[#0b0b0e] border-r border-white/10 py-3 flex flex-col items-center gap-2.5 overflow-y-auto">
         <Link
@@ -551,7 +573,7 @@ export default function GalaxyPage() {
       </div>
 
       {/* ── 2. Channel / DM Sidebar ──────────────────────────────────────── */}
-      <div className="w-60 shrink-0 bg-[#101014] border-r border-white/10 flex flex-col">
+      <div className="flex-1 lg:flex-none lg:w-60 min-w-0 shrink-0 bg-[#101014] border-r border-white/10 flex flex-col">
         <div className="h-12 px-3.5 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-sm font-bold truncate flex items-center gap-1.5">
@@ -559,15 +581,25 @@ export default function GalaxyPage() {
               {activeServer ? activeServer.name : activeServerId === 'meetings' ? 'Team Meetings' : "ASTA's Galaxy DMs"}
             </p>
           </div>
-          {activeServer && (
+          <div className="flex items-center gap-0.5 shrink-0">
+            {activeServer && (
+              <button
+                onClick={() => setInviteOpen(true)}
+                title="Server Invite Code"
+                className="text-white/55 hover:text-white p-1"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
-              onClick={() => setInviteOpen(true)}
-              title="Server Invite Code"
-              className="text-white/55 hover:text-white p-1"
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close channels"
+              className="lg:hidden text-white/60 hover:text-white p-1"
             >
-              <Copy className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
-          )}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
@@ -584,7 +616,7 @@ export default function GalaxyPage() {
                   {textChannels.map(ch => (
                     <button
                       key={ch.id}
-                      onClick={() => { setActiveChannelId(ch.id); setShowPins(false) }}
+                      onClick={() => { setActiveChannelId(ch.id); setShowPins(false); setMobileNavOpen(false) }}
                       className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm transition-colors ${
                         activeChannelId === ch.id ? 'bg-white/15 text-white font-medium' : 'text-white/60 hover:bg-white/5 hover:text-white'
                       }`}
@@ -610,7 +642,7 @@ export default function GalaxyPage() {
                     return (
                       <div key={ch.id}>
                         <button
-                          onClick={() => setActiveVoiceChannel(ch)}
+                          onClick={() => { setActiveVoiceChannel(ch); setMobileNavOpen(false) }}
                           className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-sm transition-colors ${
                             joined ? 'bg-emerald-500/20 text-emerald-200 font-medium' : 'text-white/65 hover:bg-white/5 hover:text-white'
                           }`}
@@ -650,7 +682,7 @@ export default function GalaxyPage() {
                   dms.map(dm => (
                     <button
                       key={dm.id}
-                      onClick={() => setActiveChannelId(dm.id)}
+                      onClick={() => { setActiveChannelId(dm.id); setMobileNavOpen(false) }}
                       className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-sm ${
                         activeChannelId === dm.id ? 'bg-white/15 text-white font-medium' : 'text-white/65 hover:bg-white/5 hover:text-white'
                       }`}
@@ -681,18 +713,30 @@ export default function GalaxyPage() {
           </div>
         )}
       </div>
+      </div>
 
       {/* ── 3. Main Workspace (Voice Stage + Chat) ───────────────────────── */}
       <div className="flex-1 min-w-0 flex flex-col bg-[#16161b]">
         {/* Channel header */}
-        <div className="h-12 px-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0 flex items-center gap-2">
+        <div className="h-12 px-2.5 sm:px-4 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0 flex items-center gap-1.5 sm:gap-2">
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              data-testid="galaxy-mobile-menu-btn"
+              onClick={() => { setMobileNavOpen(true); setMobileMembersOpen(false) }}
+              aria-label="Open servers and channels"
+              className="lg:hidden h-8 w-8 text-white/75 hover:text-white hover:bg-white/10 shrink-0"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
             {activeChannel?.kind === 'DM' ? (
               <MessageSquare className="h-4 w-4 text-white/60 shrink-0" />
             ) : (
               <Hash className="h-4 w-4 text-white/60 shrink-0" />
             )}
-            <p className="text-sm font-semibold whitespace-nowrap shrink-0">{activeChannel?.name ?? "ASTA's Galaxy"}</p>
+            <p className="text-sm font-semibold truncate">{activeChannel?.name ?? "ASTA's Galaxy"}</p>
             {activeChannel?.topic && (
               <span className="hidden md:inline text-xs text-white/40 truncate border-l border-white/15 pl-2">
                 {activeChannel.topic}
@@ -738,10 +782,20 @@ export default function GalaxyPage() {
               </>
             )}
             <Button
+              type="button"
               size="icon" variant="ghost"
-              className={`h-8 w-8 hover:bg-white/10 ${showMembers ? 'text-white bg-white/15' : 'text-white/70 hover:text-white'}`}
+              data-testid="galaxy-members-btn"
+              className={`h-8 w-8 hover:bg-white/10 ${showMembers || mobileMembersOpen ? 'text-white bg-white/15' : 'text-white/70 hover:text-white'}`}
               title="Toggle members"
-              onClick={() => setShowMembers(v => !v)}
+              aria-label="Toggle members"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                  setMobileMembersOpen(v => !v)
+                  setMobileNavOpen(false)
+                } else {
+                  setShowMembers(v => !v)
+                }
+              }}
             >
               <Users className="h-4 w-4" />
             </Button>
@@ -895,7 +949,7 @@ export default function GalaxyPage() {
 
         {/* Composer */}
         {activeChannel && (
-          <form onSubmit={sendMessage} className="p-3 border-t border-white/10 bg-[#121216] space-y-2 shrink-0">
+          <form onSubmit={sendMessage} className="p-2.5 sm:p-3 pb-[max(10px,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#121216] space-y-2 shrink-0">
             {(replyTo || editingMsg) && (
               <div className="flex items-center justify-between text-xs bg-white/5 border border-white/10 rounded px-2.5 py-1 text-white/70">
                 <span className="truncate">
@@ -971,10 +1025,25 @@ export default function GalaxyPage() {
         )}
       </div>
 
-      {/* ── 4. Members Sidebar (Click anyone to DM) ──────────────────────── */}
-      {showMembers && (
-        <div className="flex w-52 shrink-0 bg-[#101014] border-l border-white/10 flex-col overflow-y-auto px-3 py-3 space-y-4">
-          {[{ title: `Online — ${onlineMembers.length}`, list: onlineMembers, online: true }, { title: `Offline — ${offlineMembers.length}`, list: offlineMembers, online: false }].map(group => (
+      {/* ── 4. Members Sidebar (Desktop inline / Mobile slide-over) ──────── */}
+      <div
+        data-testid="galaxy-members-drawer"
+        className={`fixed inset-y-0 right-0 z-40 w-[min(240px,80vw)] shrink-0 bg-[#101014] border-l border-white/10 flex flex-col overflow-y-auto px-3 py-3 space-y-4 shadow-2xl transition-transform duration-200 ease-out lg:static lg:z-auto lg:w-52 lg:translate-x-0 lg:shadow-none ${
+          mobileMembersOpen ? 'translate-x-0' : 'translate-x-full'
+        } ${showMembers ? 'lg:flex' : 'lg:hidden'}`}
+      >
+        <div className="flex items-center justify-between lg:hidden border-b border-white/10 pb-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-white/60">Members</p>
+          <button
+            type="button"
+            onClick={() => setMobileMembersOpen(false)}
+            aria-label="Close members"
+            className="text-white/60 hover:text-white p-1"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        {[{ title: `Online — ${onlineMembers.length}`, list: onlineMembers, online: true }, { title: `Offline — ${offlineMembers.length}`, list: offlineMembers, online: false }].map(group => (
             <div key={group.title}>
               <p className="px-1.5 mb-2 text-[10px] font-semibold uppercase tracking-wider text-white/45">{group.title}</p>
               <div className="space-y-1">
@@ -999,8 +1068,7 @@ export default function GalaxyPage() {
               </div>
             </div>
           ))}
-        </div>
-      )}
+      </div>
 
       {/* ── Modals ───────────────────────────────────────────────────────── */}
       <Dialog open={createServerOpen} onOpenChange={setCreateServerOpen}>

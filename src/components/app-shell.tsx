@@ -222,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Inside ASTA's Galaxy: full-screen standalone Discord-like hub (no regular sidebar/header).
   if (isGalaxy) {
-    return <div className="h-screen w-screen overflow-hidden bg-[#0b0b0e]">{children}</div>
+    return <div className="h-[100dvh] w-full overflow-hidden bg-[#0b0b0e]">{children}</div>
   }
 
   return (
