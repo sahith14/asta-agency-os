@@ -141,7 +141,7 @@ function ProposalsInner() {
             <FileText className="h-6 w-6 text-primary" /> Proposals &amp; Quotes
           </h1>
           <p className="text-sm text-muted-foreground">
-            Build branded quotes directly from the live INR/GBP pricing catalogue with Accept-to-Kickoff automation.
+            Manage client quotes and proposals.
           </p>
         </div>
         <Button onClick={() => { setEnquiryId(undefined); setCreateOpen(true) }}>

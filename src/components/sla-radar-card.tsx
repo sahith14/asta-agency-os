@@ -57,9 +57,6 @@ export function SlaRadarCard() {
             )}
             Needs Attention — SLA Radar
           </CardTitle>
-          <CardDescription>
-            Live alerts using genuine stage-transition history and payment records.
-          </CardDescription>
         </div>
         <Badge variant={radar.totalAlerts > 0 ? 'destructive' : 'secondary'}>
           {radar.totalAlerts === 0 ? 'All clear' : `${radar.totalAlerts} alert${radar.totalAlerts === 1 ? '' : 's'}`}

@@ -289,9 +289,6 @@ export default function ClientsPage() {
           </DialogHeader>
           {loginReveal && (
             <div className="space-y-3 text-sm">
-              <p className="text-muted-foreground text-xs">
-                Copy or send these credentials on WhatsApp now — the temporary password is shown only once.
-              </p>
               <div className="rounded-md border bg-muted/40 p-3 space-y-1.5 font-mono text-xs">
                 <p><span className="text-muted-foreground">Portal:</span> {loginReveal.portalUrl}</p>
                 <p><span className="text-muted-foreground">Email:</span> {loginReveal.email}</p>

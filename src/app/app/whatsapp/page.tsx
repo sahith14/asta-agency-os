@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
-import { CheckCircle2, Loader2, MessageCircle, Send, AlertTriangle } from 'lucide-react'
+import { CheckCircle2, Loader2, MessageCircle, Send } from 'lucide-react'
 
 interface UpcomingReminder {
   invoiceId: string
@@ -86,7 +86,7 @@ export default function WhatsAppRemindersPage() {
             <MessageCircle className="h-6 w-6 text-emerald-600" /> WhatsApp Payment Reminders
           </h1>
           <p className="text-sm text-muted-foreground">
-            Automatically reminds clients on <strong>WhatsApp</strong> (not email) 3 days before monthly reels plan / invoice due dates.
+            Client payment reminders via WhatsApp.
           </p>
         </div>
         <Button onClick={runNow} disabled={running} className="bg-emerald-600 hover:bg-emerald-700 text-white">
@@ -95,32 +95,16 @@ export default function WhatsAppRemindersPage() {
         </Button>
       </div>
 
-      {apiConfigured ? (
-        <Alert className="border-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-950/20">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          <AlertTitle>Automatic WhatsApp Business Cloud API Connected</AlertTitle>
-          <AlertDescription>
-            <p>
-              Reminders send automatically via Meta WhatsApp Cloud API. Point a daily cron job at <code className="font-mono">POST /api/whatsapp/reminders</code> with <code className="font-mono">Authorization: Bearer $CRON_SECRET</code>.
-            </p>
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <Alert>
-          <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Automatic background sending needs Meta WhatsApp Cloud API keys</AlertTitle>
-          <AlertDescription className="text-xs leading-relaxed">
-            <p>
-              Right now, clicking <strong>Run 3-Day Reminders Now</strong> prepares ready-to-send <strong>wa.me</strong> WhatsApp messages honestly (never faking delivery). To enable 100% hands-free automatic sending, add <code className="font-mono">WHATSAPP_ACCESS_TOKEN</code>, <code className="font-mono">WHATSAPP_PHONE_NUMBER_ID</code>, and <code className="font-mono">CRON_SECRET</code> to <code className="font-mono">.env</code> and restart.
-            </p>
-          </AlertDescription>
-        </Alert>
+      {apiConfigured && (
+        <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <CheckCircle2 className="h-4 w-4" /> WhatsApp Cloud API connected
+        </div>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Upcoming Reminders (Due in ≤ 3 Days or Overdue)</CardTitle>
-          <CardDescription>Computed from real invoice amounts minus recorded payments — paid invoices are never reminded.</CardDescription>
+          <CardTitle className="text-base">Upcoming Reminders</CardTitle>
+          <CardDescription>Invoices due within 3 days or overdue.</CardDescription>
         </CardHeader>
         <CardContent>
           {!upcoming ? <Skeleton className="h-28" /> : upcoming.length === 0 ? (

@@ -518,10 +518,6 @@ function MediaTab({ projectId, assets, onChanged }: { projectId: string; assets:
             <DialogHeader>
               <DialogTitle>Register media asset</DialogTitle>
             </DialogHeader>
-            <Alert>
-              <AlertTitle>Storage not configured</AlertTitle>
-              <AlertDescription>Binary uploads are disabled in this environment. Register metadata and an external reference (e.g. a signed URL from your storage provider). No files are stored or faked.</AlertDescription>
-            </Alert>
             <form onSubmit={onCreate} className="space-y-4">
               {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
               <div className="space-y-1.5"><Label htmlFor="m-title">Title</Label><Input id="m-title" name="title" required maxLength={160} /></div>

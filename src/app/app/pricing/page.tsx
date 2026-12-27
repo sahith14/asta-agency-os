@@ -187,7 +187,7 @@ export default function AdminPricingPage() {
             <Tag className="h-6 w-6 text-primary" /> Public Pricing
           </h1>
           <p className="text-sm text-muted-foreground">
-            Manage independent India (INR) and United Kingdom (GBP) &ldquo;Starting from&rdquo; prices across the website. Prices are never FX-converted.
+            Manage India (INR) and United Kingdom (GBP) &ldquo;Starting from&rdquo; prices.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

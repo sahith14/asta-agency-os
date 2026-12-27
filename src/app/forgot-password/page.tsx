@@ -56,10 +56,6 @@ export default function ForgotPasswordPage() {
                 <Label htmlFor="email">Account email</Label>
                 <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
-              <p className="text-xs text-muted-foreground">
-                Note: email delivery is not connected in this deployment, so reset links cannot be emailed. The Founder
-                can reset your password from Team &amp; Users.
-              </p>
             </CardContent>
             <CardFooter className="flex-col gap-3 pt-2">
               <Button type="submit" className="slab w-full" disabled={loading}>

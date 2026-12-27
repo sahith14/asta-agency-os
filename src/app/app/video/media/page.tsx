@@ -154,15 +154,6 @@ export default function MediaLibraryPage() {
         <p className="text-muted-foreground text-sm">Metadata & external references for footage, music, exports and client materials.</p>
       </div>
 
-      <Alert>
-        <Info className="h-4 w-4" />
-        <AlertTitle>Storage provider not configured</AlertTitle>
-        <AlertDescription>
-          Binary video upload is intentionally not available in this environment — no fake uploads. Register assets with an external reference
-          (e.g. signed URLs from your storage provider) on any <Link href="/app/video/projects" className="underline">video project</Link>.
-        </AlertDescription>
-      </Alert>
-
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       {!error && !assets && <div className="grid gap-4 md:grid-cols-3">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-24" />)}</div>}
 

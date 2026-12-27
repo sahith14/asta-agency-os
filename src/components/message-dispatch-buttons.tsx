@@ -38,7 +38,7 @@ export function MessageDispatchButtons({
   return (
     <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
       {waUrl && (
-        <Button asChild variant="outline" size={size} title="Opens a prefilled WhatsApp draft — review before sending">
+        <Button asChild variant="outline" size={size} title="WhatsApp">
           <a href={waUrl} target="_blank" rel="noopener noreferrer">
             <MessageCircle className="h-3.5 w-3.5 mr-1" />
             WhatsApp draft
@@ -46,7 +46,7 @@ export function MessageDispatchButtons({
         </Button>
       )}
       {mailUrl && (
-        <Button asChild variant="outline" size={size} title="Opens a prefilled email draft — review before sending">
+        <Button asChild variant="outline" size={size} title="Email">
           <a href={mailUrl}>
             <Mail className="h-3.5 w-3.5 mr-1" />
             Email draft

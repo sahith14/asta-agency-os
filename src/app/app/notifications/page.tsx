@@ -54,7 +54,7 @@ export default function NotificationsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2"><Bell className="h-6 w-6 text-primary" /> Notifications</h1>
-          <p className="text-muted-foreground text-sm">In-app notifications (email delivery is not configured in this environment).</p>
+          <p className="text-muted-foreground text-sm">In-app notifications.</p>
         </div>
         <Button variant="outline" onClick={markAll}><CheckCheck className="h-4 w-4 mr-1.5" />Mark all as read</Button>
       </div>

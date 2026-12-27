@@ -314,7 +314,7 @@ export default function ProposalEditorPage() {
       }
       if (res.url) {
         setShareUrl(res.url)
-        toast({ title: action === 'issue' ? 'Proposal issued' : 'New share link generated', description: 'Copy or share the link now — raw tokens are never stored.' })
+        toast({ title: action === 'issue' ? 'Proposal issued' : 'New share link generated' })
       } else {
         toast({ title: `Proposal ${action} completed` })
       }
@@ -397,8 +397,8 @@ export default function ProposalEditorPage() {
       {shareUrl && (
         <Card className="border-primary/40">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Shareable Proposal Link (shown once)</CardTitle>
-            <CardDescription>Raw tokens are never stored in the database — copy or dispatch this link now.</CardDescription>
+            <CardTitle className="text-base">Shareable Proposal Link</CardTitle>
+            <CardDescription>Copy or send this link to the client.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -452,9 +452,9 @@ export default function ProposalEditorPage() {
 
       {!isDraft && proposal.status !== 'ACCEPTED' && (
         <Alert>
-          <AlertTitle>Immutable issued snapshot</AlertTitle>
+          <AlertTitle>Locked — {proposal.status}</AlertTitle>
           <AlertDescription>
-            This proposal is <strong>{proposal.status}</strong>. Future pricing catalogue changes will not affect it. To revise terms or prices, click <strong>New Version</strong>.
+            To revise terms or prices, select <strong>New Version</strong>.
           </AlertDescription>
         </Alert>
       )}
@@ -505,8 +505,7 @@ export default function ProposalEditorPage() {
           {/* Line Items */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Line Items (Live /app/pricing Snapshot)</CardTitle>
-              <CardDescription>Catalog items are snapshotted into this proposal so future price updates never alter issued quotes.</CardDescription>
+              <CardTitle className="text-base">Line Items</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {isDraft && (
@@ -628,7 +627,7 @@ export default function ProposalEditorPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Internal Notes (NEVER shown to client)</Label>
+                <Label>Internal Notes</Label>
                 <Textarea disabled={!isDraft} rows={2} value={internalNotes} onChange={e => setInternalNotes(e.target.value)} />
               </div>
             </CardContent>

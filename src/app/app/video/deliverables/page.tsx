@@ -277,7 +277,6 @@ function DeliverableEditDialog({ row, isManager, onClose, onSaved }: { row: Row;
                 {ALL_STATUSES.map(s => <SelectItem key={s} value={s}>{STAGE_LABELS[s] ?? s}</SelectItem>)}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">Stage moves follow the production state machine — invalid moves are rejected by the server.</p>
           </div>
           {needsReason && (
             <div className="space-y-1.5">
@@ -292,7 +291,6 @@ function DeliverableEditDialog({ row, isManager, onClose, onSaved }: { row: Row;
           <div className="space-y-1.5">
             <Label htmlFor="dl-notes">Internal notes</Label>
             <Textarea id="dl-notes" name="internalNotes" rows={3} maxLength={4000} defaultValue={detail?.internalNotes ?? ''} disabled={!isManager} />
-            <p className="text-xs text-muted-foreground">Notes for the production team — never shown to the client.</p>
           </div>
           {!isManager && <p className="text-xs text-muted-foreground">Assignments, deadline and internal notes require a manager role.</p>}
           <DialogFooter>

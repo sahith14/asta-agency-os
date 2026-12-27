@@ -67,7 +67,7 @@ export function ReviewLinkManager({
         body: { deliverableId, versionId: latestVersionId, expiresInDays: 14, supersedePrevious: true },
       })
       setLatestUrl(res.url)
-      toast({ title: 'Review link created', description: `Locked to v${res.versionNumber}. Copy or share it now — raw tokens are never stored.` })
+      toast({ title: 'Review link created', description: `Version ${res.versionNumber}` })
       load()
     } catch (e) {
       toast({ title: 'Could not create link', description: e instanceof Error ? e.message : 'Error', variant: 'destructive' })
@@ -135,7 +135,7 @@ export function ReviewLinkManager({
       <CardContent className="space-y-4">
         {latestUrl && (
           <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
-            <p className="text-xs font-medium">New link (shown once — save or share now):</p>
+            <p className="text-xs font-medium">Shareable link:</p>
             <div className="flex flex-wrap items-center gap-2">
               <Input readOnly value={latestUrl} className="font-mono text-xs flex-1 min-w-[200px]" />
               <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(latestUrl); toast({ title: 'Copied review link' }) }}>

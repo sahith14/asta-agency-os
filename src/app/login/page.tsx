@@ -213,7 +213,7 @@ export default function LoginPage() {
             {demoGroups.length > 0 && (
               <div className="mt-5 rounded-lg border border-dashed border-border bg-muted/30 p-3 space-y-2.5">
                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                  Local dev quick sign-in
+                  Quick sign-in
                 </p>
                 <Select value={selectedDemo} onValueChange={v => { setSelectedDemo(v); setEmail(v); setError(null) }}>
                   <SelectTrigger className="w-full" aria-label="Select local dev role">
@@ -259,13 +259,13 @@ export default function LoginPage() {
             <DialogHeader>
               <DialogTitle>Reset your password</DialogTitle>
               <DialogDescription>
-                Email delivery is not configured in this environment. Your request is recorded securely and a one-time reset is completed by the Founder (account manager) — you&apos;ll receive the new temporary password from them directly.
+                Enter your account email to request a password reset.
               </DialogDescription>
             </DialogHeader>
             {forgotDone ? (
               <Alert>
                 <AlertDescription>
-                  Request recorded. If an account exists for <strong>{forgotEmail}</strong>, the Founder has been notified to complete the reset — ask them for your temporary password.
+                  Request recorded. If an account exists for <strong>{forgotEmail}</strong>, the administrator has been notified.
                 </AlertDescription>
               </Alert>
             ) : (

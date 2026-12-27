@@ -51,7 +51,7 @@ function PasswordReveal({ open, onOpenChange, name, password }: { open: boolean;
     try {
       await navigator.clipboard.writeText(password)
       setCopied(true)
-      toast({ title: 'Password copied', description: 'Share it securely — it is shown only once.' })
+      toast({ title: 'Password copied' })
     } catch {
       toast({ title: 'Copy failed', description: 'Select the password text and copy it manually.', variant: 'destructive' })
     }
@@ -61,7 +61,7 @@ function PasswordReveal({ open, onOpenChange, name, password }: { open: boolean;
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Temporary password for {name}</DialogTitle>
-          <DialogDescription>Shown only once — copy it now and hand it over securely. They must change it at first sign-in.</DialogDescription>
+          <DialogDescription>Must be changed at first sign-in.</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 rounded-md border bg-neutral-50 px-3 py-2.5">
           <code className="flex-1 font-mono text-sm tracking-wide break-all select-all">{password}</code>
@@ -246,7 +246,6 @@ function AddEmployeeDialog({ employees, onCreated, onReveal }: { employees: Empl
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add team member</DialogTitle>
-          <DialogDescription>A random temporary password is generated — the member must change it at first sign-in.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
