@@ -107,7 +107,7 @@ export function UltraHero() {
       {/* ── temporary animated Christmas & New Year layer (homepage only) ── */}
       {festive && <FestiveHomeOverlay />}
 
-      {/* ── ghost word — faint ASTA emerging behind the eclipse peak ─────── */}
+      {/* ── ghost word — faint ASTA tucked BEHIND the mountain peak ──────── */}
       <motion.span
         aria-hidden="true"
         style={reduced ? undefined : { y: ghostY }}
@@ -115,6 +115,19 @@ export function UltraHero() {
       >
         ASTA
       </motion.span>
+
+      {/* ── mountain ridge foreground cutout — masks lower ASTA behind peak ─ */}
+      <motion.div
+        aria-hidden="true"
+        style={reduced ? undefined : { y: bgY }}
+        className="pointer-events-none absolute inset-0 z-[2] hidden transform-gpu will-change-transform lg:block"
+      >
+        <img
+          src={festive ? '/images/site/hero-festive-fg.webp' : '/images/site/hero-eclipse-fg.webp'}
+          alt=""
+          className="h-full w-full object-cover object-[72%_48%] opacity-95 transition-opacity duration-700"
+        />
+      </motion.div>
 
       {/* ── registration marks + vertical rail ───────────────────────────── */}
       <Crosshair className="left-5 top-20 z-10 sm:left-8 lg:left-10" />
