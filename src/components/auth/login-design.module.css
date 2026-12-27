@@ -1,0 +1,261 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+ * ASTA /login — scoped minimal monochrome styles & GPU-only animations
+ * Does not affect any other route or global stylesheet.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.page {
+  position: relative;
+  min-height: 100svh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+  background: radial-gradient(
+      ellipse at 52% 28%,
+      #fdfcfa 0%,
+      #f5f4f0 52%,
+      #ebe9e4 100%
+    );
+  padding: 28px 16px 36px;
+}
+
+/* ── Ambient grayscale flowing edge waves ─────────────────────────────────── */
+.bgLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.waveLeft {
+  position: absolute;
+  left: -14%;
+  top: -8%;
+  width: 78vw;
+  min-width: 520px;
+  max-width: 1200px;
+  height: 118vh;
+  opacity: 0.96;
+  animation: waveDriftLeft 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.waveMid {
+  position: absolute;
+  left: -10%;
+  bottom: -16%;
+  width: 124vw;
+  min-width: 780px;
+  height: 58vh;
+  opacity: 0.85;
+  animation: waveDriftMid 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.waveRight {
+  position: absolute;
+  right: -12%;
+  bottom: -14%;
+  width: 76vw;
+  min-width: 520px;
+  max-width: 1180px;
+  height: 62vh;
+  opacity: 0.95;
+  animation: waveDriftRight 30s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ghostMark {
+  position: absolute;
+  right: 4%;
+  top: 22%;
+  width: min(38vw, 490px);
+  height: auto;
+  object-fit: contain;
+  opacity: 0.04;
+  transform: translate3d(0, 0, 0);
+}
+
+/* ── Brand logo entrance ──────────────────────────────────────────────────── */
+.brand {
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  animation: logoReveal 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.brandImg {
+  display: block;
+  width: 102px;
+  height: auto;
+  object-fit: contain;
+}
+
+/* ── Login card entrance ──────────────────────────────────────────────────── */
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  border-radius: 24px;
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 24px 64px -24px rgba(18, 18, 20, 0.16),
+    0 2px 6px rgba(18, 18, 20, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 40px 42px 34px;
+  opacity: 0;
+  animation: cardReveal 700ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+/* ── Clean input focus polish ─────────────────────────────────────────────── */
+.fieldInput {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.fieldInput:focus {
+  border-color: #27272a !important;
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08) !important;
+  background-color: #ffffff;
+  outline: none;
+}
+
+/* ── Primary black button with subtle sheen sweep & arrow nudge ───────────── */
+.submitBtn {
+  position: relative;
+  overflow: hidden;
+  height: 52px;
+  width: 100%;
+  border-radius: 10px;
+  background: #0a0a0c;
+  color: #ffffff;
+  transition: background-color 240ms ease, transform 180ms ease, box-shadow 240ms ease;
+}
+
+.submitBtn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 80%
+  );
+  transform: translateX(-115%);
+  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: #1a1a1f;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+}
+
+.submitBtn:hover:not(:disabled)::after {
+  transform: translateX(115%);
+}
+
+.submitBtn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.submitArrow {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.submitBtn:hover:not(:disabled) .submitArrow {
+  transform: translateX(3px);
+}
+
+/* ── Keyframes ────────────────────────────────────────────────────────────── */
+@keyframes waveDriftLeft {
+  from { transform: translate3d(-1.5%, -0.8%, 0) scale(1); }
+  to { transform: translate3d(2%, 1.2%, 0) scale(1.03); }
+}
+
+@keyframes waveDriftMid {
+  from { transform: translate3d(1.5%, 0%, 0) scale(1); }
+  to { transform: translate3d(-2%, -1.2%, 0) scale(1.025); }
+}
+
+@keyframes waveDriftRight {
+  from { transform: translate3d(2%, 1%, 0) scale(1.01); }
+  to { transform: translate3d(-2.2%, -0.8%, 0) scale(1.04); }
+}
+
+@keyframes logoReveal {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes cardReveal {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .waveLeft {
+    left: -34%;
+    min-width: 420px;
+    opacity: 0.72;
+  }
+  .waveRight {
+    right: -30%;
+    min-width: 420px;
+    opacity: 0.75;
+  }
+  .ghostMark {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .page {
+    padding: 20px 0 32px;
+  }
+  .brand {
+    margin-bottom: 14px;
+  }
+  .brandImg {
+    width: 78px;
+  }
+  .card {
+    width: 92%;
+    border-radius: 22px;
+    padding: 28px 22px 24px;
+  }
+  .waveMid {
+    opacity: 0.55;
+  }
+}
+
+/* ── Accessibility — respect prefers-reduced-motion ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .waveLeft,
+  .waveMid,
+  .waveRight,
+  .brand,
+  .card {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .submitBtn::after {
+    display: none !important;
+  }
+  .submitBtn,
+  .submitArrow,
+  .fieldInput {
+    transition: none !important;
+  }
+}
