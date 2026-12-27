@@ -142,6 +142,92 @@ export function uploadFile(
   return sendOnce(explicitBearer, Boolean(explicitBearer))
 }
 
+export interface DirectUploadResult extends UploadResult {
+  key: string
+  bucket: 'portfolio' | 'versions' | 'galaxy' | 'media'
+  storage: 'r2' | 'local'
+  mime: string
+}
+
+/**
+ * Direct object-storage upload (Cloudflare R2 presigned PUT in production;
+ * signed local-dev sink automatically when R2 env vars are absent):
+ *   1. POST /api/uploads/presign   — server validates auth, role, MIME & size
+ *   2. PUT presigned URL (R2) OR POST /api/uploads/local (dev) with XHR progress
+ *   3. POST /api/uploads/complete  — server verifies object size & magic bytes
+ */
+export async function uploadFileDirect(
+  bucket: 'portfolio' | 'versions' | 'galaxy' | 'media',
+  file: File,
+  onProgress?: (pct: number) => void,
+  timeoutMs = 10 * 60 * 1000,
+): Promise<DirectUploadResult> {
+  const presign = await api<{
+    storage: 'r2' | 'local'
+    uploadUrl: string
+    method: 'PUT' | 'POST'
+    headers: Record<string, string>
+    uploadToken: string
+  }>('/api/uploads/presign', {
+    method: 'POST',
+    body: {
+      bucket,
+      originalName: file.name,
+      contentType: file.type || 'application/octet-stream',
+      sizeBytes: file.size,
+    },
+  })
+
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open(presign.method, presign.uploadUrl)
+    xhr.timeout = timeoutMs
+    xhr.withCredentials = presign.storage === 'local'
+    if (presign.storage === 'r2') {
+      for (const [k, v] of Object.entries(presign.headers)) {
+        xhr.setRequestHeader(k, v)
+      }
+    }
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable && onProgress) {
+        onProgress(Math.min(95, Math.round((e.loaded / e.total) * 95)))
+      }
+    }
+    xhr.upload.onerror = () => reject(new ApiError('Network error while uploading file', 0))
+    xhr.onerror = () => reject(new ApiError('Network error while uploading file', 0))
+    xhr.ontimeout = () => reject(new ApiError('Upload timed out', 0))
+    xhr.onabort = () => reject(new ApiError('Upload cancelled', 0))
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(98)
+        resolve()
+        return
+      }
+      let msg = `Direct upload failed (${xhr.status})`
+      try {
+        const parsed = JSON.parse(xhr.responseText) as { error?: string }
+        if (parsed.error) msg = parsed.error
+      } catch { /* XML or empty body from object store */ }
+      reject(new ApiError(msg, xhr.status))
+    }
+    if (presign.storage === 'local') {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('uploadToken', presign.uploadToken)
+      xhr.send(fd)
+    } else {
+      xhr.send(file)
+    }
+  })
+
+  const completed = await api<DirectUploadResult>('/api/uploads/complete', {
+    method: 'POST',
+    body: { uploadToken: presign.uploadToken },
+  })
+  onProgress?.(100)
+  return completed
+}
+
 export function fmtDate(d?: string | Date | null): string {
   if (!d) return '—'
   return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })

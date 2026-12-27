@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, FormEvent } from 'react'
 import Image from 'next/image'
-import { api, uploadFile } from '@/lib/client'
+import { api, uploadFileDirect } from '@/lib/client'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -149,7 +149,7 @@ export default function PortfolioManagerPage() {
     setUploadingVideo(true)
     setVideoProgress(0)
     try {
-      const r = await uploadFile('/api/portfolio/upload', f, pct => setVideoProgress(pct))
+      const r = await uploadFileDirect('portfolio', f, pct => setVideoProgress(pct))
       setForm(fm => ({ ...fm, mediaUrl: r.url, division: 'VIDEO' }))
       setUploadedVideo({ name: r.originalName, size: r.sizeBytes })
       toast({ title: 'Video uploaded', description: `${r.originalName} (${fmtMB(r.sizeBytes)}) — will loop on the public site.` })
@@ -168,7 +168,7 @@ export default function PortfolioManagerPage() {
     setUploadingThumb(true)
     setThumbProgress(0)
     try {
-      const r = await uploadFile('/api/portfolio/upload', f, pct => setThumbProgress(pct))
+      const r = await uploadFileDirect('portfolio', f, pct => setThumbProgress(pct))
       setForm(fm => ({ ...fm, thumbnailUrl: r.url }))
       setUploadedThumb({ name: r.originalName, size: r.sizeBytes })
       toast({ title: 'Thumbnail uploaded', description: `${r.originalName} (${fmtMB(r.sizeBytes)})` })
