@@ -17,11 +17,10 @@
  *           oversized links, mono indices and the portal button at the bottom
  * ─────────────────────────────────────────────────────────────────────────────
  */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
-import { motion, useReducedMotion } from 'framer-motion'
 import { Cinzel } from 'next/font/google'
 import { cn } from '@/lib/utils'
 import { site } from '@/lib/site-content'
@@ -68,10 +67,62 @@ function MonoMark({ className }: { className?: string }) {
 
 export function MonoHeader() {
   const pathname = usePathname()
-  const reduced = useReducedMotion()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [hoverHref, setHoverHref] = useState<string | null>(null)
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null)
+
+  const navRef = useRef<HTMLElement | null>(null)
+  const bubbleRef = useRef<HTMLSpanElement | null>(null)
+  const sheenRef = useRef<HTMLSpanElement | null>(null)
+  const itemRefs = useRef<Array<HTMLAnchorElement | null>>([])
+
+  const activeIdx = MONO_NAV.findIndex(item => isActive(pathname, item.href))
+
+  const moveBubbleTo = useCallback((idx: number | null, instant = false) => {
+    const bubble = bubbleRef.current
+    if (!bubble) return
+    if (idx === null || idx < 0 || !itemRefs.current[idx]) {
+      bubble.style.opacity = '0'
+      return
+    }
+    const el = itemRefs.current[idx]!
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    bubble.style.transition =
+      instant || prefersReduced
+        ? 'none'
+        : 'transform 340ms cubic-bezier(0.22, 1.12, 0.36, 1), width 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease'
+    bubble.style.width = `${el.offsetWidth}px`
+    bubble.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`
+    bubble.style.opacity = '1'
+  }, [])
+
+  useLayoutEffect(() => {
+    moveBubbleTo(hoverIdx !== null ? hoverIdx : activeIdx, false)
+  }, [activeIdx, hoverIdx, pathname, moveBubbleTo])
+
+  useEffect(() => {
+    moveBubbleTo(activeIdx, true)
+    const onResize = () => moveBubbleTo(activeIdx, true)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [activeIdx, moveBubbleTo])
+
+  function onNavPointerMove(e: PointerEvent<HTMLElement>) {
+    const nav = navRef.current
+    const sheen = sheenRef.current
+    if (!nav || !sheen) return
+    const rect = nav.getBoundingClientRect()
+    const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100))
+    sheen.style.background = `radial-gradient(110px circle at ${pct}% 50%, rgba(255,255,255,0.2), transparent 68%)`
+    sheen.style.opacity = '1'
+  }
+
+  function onNavPointerLeave() {
+    setHoverIdx(null)
+    if (sheenRef.current) sheenRef.current.style.opacity = '0'
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -124,57 +175,50 @@ export function MonoHeader() {
             </span>
           </Link>
 
-          {/* CENTER — iPhone Liquid Glass floating capsule nav (exact order) */}
+          {/* CENTER — butter-smooth GPU-sliding Liquid Glass nav capsule */}
           <nav
+            ref={navRef}
             aria-label="Main"
             data-testid="desktop-glass-nav"
-            onPointerLeave={() => setHoverHref(null)}
+            onPointerMove={onNavPointerMove}
+            onPointerLeave={onNavPointerLeave}
             style={{ fontFamily: 'var(--font-manrope), Manrope, ui-sans-serif, system-ui, sans-serif' }}
-            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-white/18 bg-[rgba(22,22,28,0.52)] p-1 shadow-[0_10px_32px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl backdrop-saturate-[180%] lg:flex"
+            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center overflow-hidden rounded-full border border-white/18 bg-[rgba(20,20,26,0.58)] p-1 shadow-[0_10px_30px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl backdrop-saturate-[170%] lg:flex"
           >
-            {/* Subtle top liquid-glass sheen hairline */}
+            {/* Top specular sheen hairline */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent"
             />
-            {MONO_NAV.map(l => {
-              const active = isActive(pathname, l.href)
-              const lifted = hoverHref !== null ? hoverHref === l.href : active
+            {/* Cursor-tracking liquid-glass highlight */}
+            <span
+              ref={sheenRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full opacity-0 transition-opacity duration-200"
+            />
+            {/* Single persistent GPU-sliding glass bubble (zero layoutId distortion) */}
+            <span
+              ref={bubbleRef}
+              aria-hidden="true"
+              style={{ willChange: 'transform, width' }}
+              className="pointer-events-none absolute bottom-1 left-0 top-1 rounded-full border border-white/28 bg-[linear-gradient(180deg,rgba(255,255,255,0.25)_0%,rgba(255,255,255,0.09)_100%)] opacity-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.48),0_4px_12px_rgba(0,0,0,0.28)]"
+            />
+            {MONO_NAV.map((l, idx) => {
+              const active = activeIdx === idx
+              const highlighted = hoverIdx !== null ? hoverIdx === idx : active
               return (
                 <Link
                   key={l.href}
+                  ref={el => { itemRefs.current[idx] = el }}
                   href={l.href}
                   aria-current={active ? 'page' : undefined}
-                  onPointerEnter={() => setHoverHref(l.href)}
+                  onPointerEnter={() => setHoverIdx(idx)}
                   className={cn(
-                    'relative inline-flex items-center justify-center rounded-full px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-white/60',
-                    lifted ? 'text-white' : 'text-white/62 hover:text-white',
+                    'relative z-10 inline-flex items-center justify-center rounded-full px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.14em] outline-none transition-[color,transform] duration-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-white/60',
+                    highlighted ? 'text-white scale-[1.03]' : 'text-white/62 hover:text-white',
                   )}
                 >
-                  {lifted && (
-                    <motion.span
-                      layoutId="asta-desktop-glass-bubble"
-                      transition={
-                        reduced
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
-                      }
-                      aria-hidden="true"
-                      className={cn(
-                        'pointer-events-none absolute inset-0 rounded-full border',
-                        active && hoverHref === null
-                          ? 'border-white/28 bg-[linear-gradient(180deg,rgba(255,255,255,0.24)_0%,rgba(255,255,255,0.08)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.48),0_4px_14px_rgba(0,0,0,0.28)]'
-                          : 'border-white/22 bg-[linear-gradient(180deg,rgba(255,255,255,0.20)_0%,rgba(255,255,255,0.06)_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]',
-                      )}
-                    />
-                  )}
-                  <motion.span
-                    animate={reduced ? undefined : { scale: lifted ? 1.04 : 1 }}
-                    transition={{ type: 'spring', stiffness: 520, damping: 30 }}
-                    className="relative z-10"
-                  >
-                    {l.label}
-                  </motion.span>
+                  {l.label}
                 </Link>
               )
             })}
