@@ -68,9 +68,9 @@ export const EMPLOYEE_ROLES: Role[] = [
 export const ALL_ROLES: Role[] = [...EMPLOYEE_ROLES]
 
 /**
- * Active simplified role set shown in UI pickers, the Team workspace default
- * view, and the local dev quick sign-in switcher. All legacy roles remain
- * defined above so existing database records and RBAC rules stay intact.
+ * Active simplified role set shown in UI pickers and the Team workspace default
+ * view. All legacy roles remain defined above so existing database records and
+ * RBAC rules stay intact.
  */
 export const CORE_ROLES: Role[] = [
   ROLES.OWNER,

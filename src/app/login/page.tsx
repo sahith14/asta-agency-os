@@ -9,12 +9,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { LoginBackground } from '@/components/auth/login-background'
 import { DarkThemeSync } from '@/components/auth/dark-theme-sync'
 import styles from '@/components/auth/login-design.module.css'
 import { api, setStoredToken } from '@/lib/client'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react'
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -41,8 +40,6 @@ export default function LoginPage() {
   const [forgotBusy, setForgotBusy] = useState(false)
   const [forgotDone, setForgotDone] = useState(false)
   const [forgotError, setForgotError] = useState<string | null>(null)
-  const [demoGroups, setDemoGroups] = useState<Array<{ group: string; items: Array<{ email: string; name: string; role: string }> }>>([])
-  const [selectedDemo, setSelectedDemo] = useState('')
   const signedInRef = useRef(false)
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // Deep-link return: middleware appends ?from=<path> when redirecting an
@@ -57,15 +54,6 @@ export default function LoginPage() {
     if (params.get('changed')) {
       setNotice('Password updated. Please sign in with your new password.')
     }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/auth/demo-accounts')
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (!cancelled && d?.enabled && Array.isArray(d.groups)) setDemoGroups(d.groups) })
-      .catch(() => {})
-    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
@@ -125,34 +113,6 @@ export default function LoginPage() {
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     signIn(email, password)
-  }
-
-  async function onDemoSignIn(demoEmail: string) {
-    if (!demoEmail) return
-    setError(null)
-    setLoading(true)
-    try {
-      const res = await fetch('/api/auth/demo-accounts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: demoEmail }),
-        credentials: 'same-origin',
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error ?? 'Demo sign-in failed')
-      if (typeof data.sessionToken === 'string') setStoredToken(data.sessionToken)
-      signedInRef.current = true
-      const destination = data.user?.userType === 'CLIENT_USER' ? '/portal' : (redirectToRef.current ?? '/app')
-      router.push(destination)
-      router.refresh()
-      if (navTimerRef.current) clearTimeout(navTimerRef.current)
-      navTimerRef.current = setTimeout(() => {
-        if (window.location.pathname.startsWith('/login')) window.location.assign(destination)
-      }, 1200)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Demo sign-in failed')
-      setLoading(false)
-    }
   }
 
   async function submitForgot(e: FormEvent) {
@@ -289,47 +249,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          {demoGroups.length > 0 && (
-            <div className="mt-7 border-t border-[#292929] pt-6 space-y-3">
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#A3A3A3]">
-                Quick Sign-In
-              </p>
-              <Select value={selectedDemo} onValueChange={v => { setSelectedDemo(v); setEmail(v); setError(null) }}>
-                <SelectTrigger
-                  className="h-12 w-full rounded-[10px] border-[#292929] bg-[#111111] px-3.5 text-[0.875rem] text-white focus:border-[#737373] focus:ring-white/10"
-                  aria-label="Select role for quick sign-in"
-                >
-                  <span className="flex items-center gap-2.5 truncate">
-                    <Users className="h-4 w-4 shrink-0 text-[#A3A3A3]" aria-hidden="true" />
-                    <SelectValue placeholder="Choose a role…" />
-                  </span>
-                </SelectTrigger>
-                <SelectContent className="max-h-72 border-[#292929] bg-[#181818] text-white">
-                  {demoGroups.map(g => (
-                    <SelectGroup key={g.group}>
-                      <SelectLabel className="text-[0.68rem] uppercase tracking-[0.12em] text-[#737373]">{g.group}</SelectLabel>
-                      {g.items.map(i => (
-                        <SelectItem key={i.email} value={i.email} className="focus:bg-[#202020] focus:text-white">
-                          {i.role} — {i.name}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ))}
-                </SelectContent>
-              </Select>
-              <button
-                type="button"
-                disabled={loading || !selectedDemo}
-                data-testid="quick-signin-btn"
-                onClick={() => onDemoSignIn(selectedDemo)}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border border-[#292929] bg-[#1A1A1A] text-[0.76rem] font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-[#242424] disabled:cursor-not-allowed disabled:bg-[#181818] disabled:text-[#737373]"
-              >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                <span>Sign In As Selected Role</span>
-              </button>
-            </div>
-          )}
 
           <footer className="mt-6 space-y-2.5 text-center">
             <p className="text-[0.8rem] text-[#737373]">
