@@ -9,7 +9,7 @@
  * twinkling lights, halo glow, sleigh pass, and greeting).
  * Automatically pauses when tab is hidden and honors prefers-reduced-motion.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { Great_Vibes } from 'next/font/google'
 import { FESTIVE_CONFIG } from '@/lib/seasonal'
 import styles from './festive-home-overlay.module.css'
@@ -62,6 +62,47 @@ const TREE_LIGHTS: Array<{ cx: number; cy: number; r: number; delay: string }> =
   { cx: 166, cy: 240, r: 2.6, delay: '0.6s' },
   { cx: 186, cy: 246, r: 2.1, delay: '2.2s' },
 ]
+
+const RAY_ANGLES = Array.from({ length: 16 }, (_, index) => index * 22.5)
+const SPARK_OFFSETS: Array<{ x: string; y: string; delay: string }> = [
+  { x: '-22px', y: '-14px', delay: '0.18s' },
+  { x: '24px', y: '-12px', delay: '0.26s' },
+  { x: '-16px', y: '18px', delay: '0.32s' },
+  { x: '18px', y: '16px', delay: '0.22s' },
+]
+
+function Firework({ className }: { className: string }) {
+  return (
+    <div className={`${styles.firework} ${className}`} aria-hidden="true">
+      <span className={styles.fireworkCore} />
+      {RAY_ANGLES.map((angle, index) => (
+        <span
+          key={angle}
+          className={styles.fireworkRay}
+          style={
+            {
+              '--angle': `${angle}deg`,
+              '--ray-delay': `${index * 0.018}s`,
+            } as CSSProperties
+          }
+        />
+      ))}
+      {SPARK_OFFSETS.map((s, index) => (
+        <span
+          key={index}
+          className={styles.fireworkSpark}
+          style={
+            {
+              '--tx': s.x,
+              '--ty': s.y,
+              '--spark-delay': s.delay,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  )
+}
 
 function SnowflakeGlyph({ size = 18 }: { size?: number }) {
   return (
@@ -362,6 +403,15 @@ export function FestiveHomeOverlay() {
       <span className={`${styles.snowflakeAccent} ${styles.flakeThree}`}>
         <SnowflakeGlyph size={16} />
       </span>
+
+      {/* New Year 2027 subtle fireworks layer — sits behind greeting text */}
+      <div className={styles.fireworksLayer} data-testid="newyear-fireworks" aria-hidden="true">
+        <Firework className={styles.fireworkGold} />
+        <Firework className={styles.fireworkPink} />
+        <Firework className={styles.fireworkBlue} />
+        <Firework className={styles.fireworkPurple} />
+        <Firework className={styles.fireworkRose} />
+      </div>
 
       {/* G. Tasteful script greeting */}
       <div className={styles.greeting}>

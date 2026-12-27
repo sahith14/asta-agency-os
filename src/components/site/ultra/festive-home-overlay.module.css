@@ -390,3 +390,248 @@
     opacity: 0.8;
   }
 }
+
+/* ── Subtle animated New Year 2027 fireworks (behind greeting, inside halo) ─ */
+.fireworksLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.firework {
+  --spark-color: #f5d18c;
+  --burst-delay: 0s;
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: fireworkBurst 5.2s ease-out infinite;
+  animation-delay: var(--burst-delay);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fireworkCore {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--spark-color);
+  transform: translate(-50%, -50%);
+  opacity: 0.9;
+}
+
+.fireworkRay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.5px;
+  height: 19px;
+  border-radius: 9999px;
+  background: linear-gradient(to top, var(--spark-color), transparent);
+  transform-origin: 50% 100%;
+  transform:
+    translate(-50%, -100%)
+    rotate(var(--angle))
+    translateY(0)
+    scaleY(0.15);
+  opacity: 0;
+  animation: fireworkRayAnim 5.2s ease-out infinite;
+  animation-delay: calc(var(--burst-delay) + var(--ray-delay));
+  will-change: transform, opacity;
+}
+
+.fireworkSpark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: var(--spark-color);
+  opacity: 0;
+  transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.4);
+  animation: fireworkSparkAnim 5.2s ease-out infinite;
+  animation-delay: calc(var(--burst-delay) + var(--spark-delay));
+  will-change: transform, opacity;
+}
+
+/* 5 restrained bursts positioned in the upper sky/halo around the peak */
+.fireworkGold {
+  --spark-color: #ffdb9b;
+  --burst-delay: 0s;
+  left: 63.5%;
+  top: 21%;
+  width: 64px;
+  height: 64px;
+}
+
+.fireworkPink {
+  --spark-color: #ff9cba;
+  --burst-delay: 1.1s;
+  left: 47.5%;
+  top: 31.5%;
+  width: 48px;
+  height: 48px;
+}
+
+.fireworkBlue {
+  --spark-color: #91caff;
+  --burst-delay: 2.1s;
+  left: 77%;
+  top: 27%;
+  width: 52px;
+  height: 52px;
+}
+
+.fireworkPurple {
+  --spark-color: #c8a3ff;
+  --burst-delay: 3s;
+  left: 54%;
+  top: 24.5%;
+  width: 52px;
+  height: 52px;
+}
+
+.fireworkRose {
+  --spark-color: #ffb99d;
+  --burst-delay: 3.8s;
+  left: 71.5%;
+  top: 18.5%;
+  width: 42px;
+  height: 42px;
+}
+
+@keyframes fireworkBurst {
+  0%, 6% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  16% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  42% {
+    opacity: 0.65;
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+  66%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.28);
+  }
+}
+
+@keyframes fireworkRayAnim {
+  0%, 8% {
+    opacity: 0;
+    transform:
+      translate(-50%, -100%)
+      rotate(var(--angle))
+      translateY(0)
+      scaleY(0.15);
+  }
+  20% {
+    opacity: 1;
+    transform:
+      translate(-50%, -100%)
+      rotate(var(--angle))
+      translateY(-5px)
+      scaleY(1);
+  }
+  48% {
+    opacity: 0.5;
+    transform:
+      translate(-50%, -100%)
+      rotate(var(--angle))
+      translateY(-16px)
+      scaleY(0.68);
+  }
+  68%, 100% {
+    opacity: 0;
+    transform:
+      translate(-50%, -100%)
+      rotate(var(--angle))
+      translateY(-23px)
+      scaleY(0.2);
+  }
+}
+
+@keyframes fireworkSparkAnim {
+  0%, 10% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.4);
+  }
+  24% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) translate3d(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45), 0) scale(1);
+  }
+  62%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--tx), var(--ty), 0) scale(0.3);
+  }
+}
+
+@media (max-width: 1024px) {
+  .firework {
+    width: 44px;
+    height: 44px;
+  }
+  .fireworkRay {
+    height: 14px;
+  }
+}
+
+@media (max-width: 767px) {
+  .firework {
+    width: 34px;
+    height: 34px;
+    opacity: 0.7;
+  }
+  .fireworkRay {
+    height: 11px;
+  }
+  .fireworkPink,
+  .fireworkRose {
+    display: none;
+  }
+  .fireworkGold {
+    left: 62%;
+    top: 22%;
+  }
+  .fireworkPurple {
+    left: 44%;
+    top: 28%;
+  }
+  .fireworkBlue {
+    left: 78%;
+    top: 29%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .firework,
+  .fireworkRay,
+  .fireworkSpark {
+    animation: none !important;
+  }
+  .firework {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  .fireworkRay {
+    opacity: 0.75;
+    transform:
+      translate(-50%, -100%)
+      rotate(var(--angle))
+      translateY(-8px)
+      scaleY(0.82);
+  }
+  .fireworkSpark {
+    opacity: 0;
+  }
+}
