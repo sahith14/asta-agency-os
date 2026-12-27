@@ -95,15 +95,15 @@ export function MonoHeader() {
             : 'border-b border-transparent bg-transparent'
         )}
       >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
           {/* LEFT — monochrome monolith logo */}
           <Link
             href="/"
             className="group flex shrink-0 items-center gap-2.5"
             aria-label={`${site.company.name} home`}
           >
-            <MonoMark className="h-8 w-[18px] shadow-[0_0_18px_rgba(255,255,255,0.18)]" />
-            <span className="text-[0.95rem] font-semibold tracking-[0.14em] text-white">
+            <MonoMark className="h-7 w-[14px] shadow-[0_0_16px_rgba(255,255,255,0.16)]" />
+            <span className="text-[0.88rem] font-semibold tracking-[0.16em] text-white">
               {site.company.name}
             </span>
           </Link>
@@ -111,7 +111,7 @@ export function MonoHeader() {
           {/* CENTER — absolute-centered nav so left/right stay balanced */}
           <nav
             aria-label="Main"
-            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex"
+            className="pointer-events-auto absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 lg:flex xl:gap-8"
           >
             {MONO_NAV.map(l => {
               const active = isActive(pathname, l.href)
@@ -121,8 +121,8 @@ export function MonoHeader() {
                   href={l.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'group relative py-2 text-[0.72rem] font-medium uppercase tracking-[0.18em] transition-colors duration-300',
-                    active ? 'text-white' : 'text-white/60 hover:text-white'
+                    'group relative py-2 font-dharma text-[0.9rem] font-bold uppercase tracking-[0.09em] transition-colors duration-300',
+                    active ? 'text-white' : 'text-white/65 hover:text-white'
                   )}
                 >
                   {l.label}
@@ -137,15 +137,15 @@ export function MonoHeader() {
             })}
           </nav>
 
-          {/* RIGHT — portal pill + hamburger */}
+          {/* RIGHT — minimal portal link + hamburger */}
           <div className="flex items-center gap-2.5">
             <Link
               href="/login"
               data-testid="header-portal"
-              className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-black transition-all duration-300 hover:bg-white/85 sm:inline-flex"
+              className="hidden items-center gap-1.5 font-dharma text-[0.9rem] font-bold uppercase tracking-[0.09em] text-white/90 transition-colors duration-300 hover:text-white sm:inline-flex"
             >
               Open ASTA Portal
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowUpRight className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
             </Link>
             <button
               type="button"
