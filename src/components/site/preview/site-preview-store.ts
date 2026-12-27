@@ -10,8 +10,11 @@ import { create } from 'zustand'
 export interface SitePreviewTarget {
   title: string
   url: string
-  /** false → the site blocks iframes; the modal shows the screenshot + a live link instead. */
+  /** false → the site blocks iframes; the modal shows an honest fallback view. */
   embeddable: boolean
+  /** Optional category / division labels displayed in the preview header. */
+  categoryLabel?: string
+  divisionLabel?: string
   /** Screenshot fallback for non-embeddable sites (and while the iframe loads). */
   thumbUrl?: string | null
 }

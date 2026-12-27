@@ -181,6 +181,8 @@ function WorkCard({ item, idx }: { item: ShowroomItem; idx: number }) {
             title: item.title,
             url: projectUrl,
             embeddable: item.embeddable,
+            categoryLabel: item.categoryLabel,
+            divisionLabel: divisionLabel(item.division),
             thumbUrl: src,
           })
         }

@@ -105,6 +105,8 @@ export function PortfolioCard({ item, index }: { item: PortfolioCardItem; index:
                     title: item.title,
                     url: item.projectUrl as string,
                     embeddable: item.embeddable,
+                    categoryLabel: item.categoryLabel,
+                    divisionLabel: item.division === 'VIDEO' ? 'Video' : 'Web & Digital',
                     thumbUrl: thumbSrc,
                   })
                 }
