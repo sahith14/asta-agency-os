@@ -20,7 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   ArrowLeft, Ban, CheckCircle2, Copy, ExternalLink, FileText, GitBranch,
-  Loader2, Plus, RefreshCw, Save, Send, Trash2,
+  Loader2, Plus, RefreshCw, Save, Send, Trash2, XCircle,
 } from 'lucide-react'
 
 interface ItemState {
@@ -380,6 +380,9 @@ export default function ProposalEditorPage() {
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => runAction('newVersion')} disabled={busy}>
                   <GitBranch className="h-4 w-4 mr-1" /> New Version
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => runAction('decline')} disabled={busy}>
+                  <XCircle className="h-4 w-4 mr-1" /> Mark Declined
                 </Button>
                 <Button variant="outline" size="sm" className="text-destructive" onClick={() => runAction('revoke')} disabled={busy}>
                   <Ban className="h-4 w-4 mr-1" /> Revoke

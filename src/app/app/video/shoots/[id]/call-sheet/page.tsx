@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { api, fmtDate } from '@/lib/client'
 import { Button } from '@/components/ui/button'
+import { MessageDispatchButtons } from '@/components/message-dispatch-buttons'
 import { Loader2, Printer, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 
@@ -11,7 +12,7 @@ interface CallSheet {
   id: string; reference: string; title: string; date: string; startTime: string; endTime: string; timezone: string
   address: string | null; accessArrangements: string | null; callSheetNotes: string | null
   clientContact: string | null
-  project: { name: string; reference: string; client: { name: string; contactName: string | null; contactPhone: string | null } }
+  project: { name: string; reference: string; client: { name: string; contactName: string | null; contactPhone: string | null; contactEmail?: string | null } }
   manager: { name: string } | null
   assignments: Array<{ employee: { name: string; phone: string | null }; crewRole: string }>
   deliverableLinks: Array<{ deliverable: { title: string; reference: string; targetPlatform: string | null; aspectRatio: string | null; targetDurationSec: number | null; briefVersions: Array<{ content: string }> } | null }>
@@ -43,9 +44,22 @@ export default function CallSheetPage() {
   return (
     <div className="min-h-screen bg-white text-black">
       <div className="max-w-3xl mx-auto p-8 print:p-0">
-        <div className="print:hidden mb-6 flex gap-2">
-          <Button onClick={() => window.print()}><Printer className="h-4 w-4 mr-1.5" />Print</Button>
-          <Button variant="outline" asChild><Link href={`/app/video/shoots/${id}`}><ArrowLeft className="h-4 w-4 mr-1" />Back to shoot</Link></Button>
+        <div className="print:hidden mb-6 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => window.print()}><Printer className="h-4 w-4 mr-1.5" />Print</Button>
+            <Button variant="outline" asChild><Link href={`/app/video/shoots/${id}`}><ArrowLeft className="h-4 w-4 mr-1" />Back to shoot</Link></Button>
+          </div>
+          <MessageDispatchButtons
+            type="call_sheet"
+            phone={sheet.project.client.contactPhone}
+            email={sheet.project.client.contactEmail}
+            context={{
+              clientName: sheet.clientContact ?? sheet.project.client.contactName ?? sheet.project.client.name,
+              projectName: `${sheet.project.name} — ${sheet.title}`,
+              shootDateLabel: `${fmtDate(sheet.date)} ${sheet.startTime}`,
+              callSheetLink: typeof window !== 'undefined' ? window.location.href : undefined,
+            }}
+          />
         </div>
 
         <header className="border-b-2 border-black pb-4 mb-6 flex justify-between items-start">

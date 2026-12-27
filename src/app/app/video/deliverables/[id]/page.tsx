@@ -55,7 +55,7 @@ interface Version {
   uploadedById: string | null; uploadedByName: string | null
   changeSummary: string | null; reviewStatus: string; internalFeedback: string | null
   approvedAt: string | null; createdAt: string
-  comments: Array<{ id: string; authorName: string; authorType: string; onBehalfOfClient?: boolean; recordedByName?: string | null; body: string; timecode: string | null; createdAt: string }>
+  comments: Array<{ id: string; authorName: string; authorType: string; onBehalfOfClient?: boolean; recordedByName?: string | null; body: string; timecode: string | null; resolvedAt?: string | null; createdAt: string }>
 }
 
 interface BriefRow {
@@ -455,6 +455,7 @@ function VersionsTab({ deliverableId, versions, nextVersion, canUpload, onDone }
   const [summary, setSummary] = useState('')
   const [progress, setProgress] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
+  const [resolvingId, setResolvingId] = useState<string | null>(null)
 
   async function upload(e: FormEvent) {
     e.preventDefault()
@@ -573,13 +574,68 @@ function VersionsTab({ deliverableId, versions, nextVersion, canUpload, onDone }
                   {v.internalFeedback && <p className="text-xs rounded bg-muted px-3 py-2"><strong>Internal review:</strong> {v.internalFeedback}</p>}
                   {v.comments.length > 0 && (
                     <div className="space-y-1.5">
-                      {v.comments.map(c => (
-                        <p key={c.id} className={`text-xs rounded px-3 py-1.5 ${c.onBehalfOfClient ? 'bg-primary/5 border border-primary/20' : 'bg-muted'}`}>
-                          <strong>{c.authorName}</strong>
-                          {c.onBehalfOfClient && <span className="text-primary font-medium"> (client feedback — recorded for {c.recordedByName ?? 'the client'})</span>}
-                          {c.timecode ? <span className="text-muted-foreground"> @ {c.timecode}</span> : null}: {c.body}
-                        </p>
-                      ))}
+                      {v.comments.map(c => {
+                        const isResolved = Boolean(c.resolvedAt)
+                        return (
+                          <div
+                            key={c.id}
+                            className={`text-xs rounded px-3 py-2 flex flex-wrap items-start justify-between gap-2 ${
+                              isResolved
+                                ? 'bg-emerald-50/70 border border-emerald-200/80 text-muted-foreground'
+                                : c.onBehalfOfClient
+                                  ? 'bg-primary/5 border border-primary/20'
+                                  : 'bg-muted'
+                            }`}
+                          >
+                            <p className={`min-w-0 flex-1 ${isResolved ? 'line-through decoration-muted-foreground/50' : ''}`}>
+                              <strong>{c.authorName}</strong>
+                              {c.onBehalfOfClient && <span className="text-primary font-medium"> (client feedback — recorded for {c.recordedByName ?? 'the client'})</span>}
+                              {c.timecode ? <span className="text-muted-foreground"> @ {c.timecode}</span> : null}: {c.body}
+                            </p>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {isResolved && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-emerald-700">
+                                  <CheckCircle2 className="h-3 w-3" /> Resolved
+                                </span>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 px-2 text-[11px]"
+                                disabled={resolvingId === c.id}
+                                onClick={async () => {
+                                  setResolvingId(c.id)
+                                  try {
+                                    await api(`/api/video/versions/comments/${c.id}`, {
+                                      method: 'PATCH',
+                                      body: { resolved: !isResolved },
+                                    })
+                                    toast({ title: isResolved ? 'Comment reopened' : 'Comment marked resolved' })
+                                    onDone()
+                                  } catch (err) {
+                                    toast({
+                                      title: 'Could not update comment',
+                                      description: err instanceof Error ? err.message : 'Error',
+                                      variant: 'destructive',
+                                    })
+                                  } finally {
+                                    setResolvingId(null)
+                                  }
+                                }}
+                              >
+                                {resolvingId === c.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : isResolved ? (
+                                  'Reopen'
+                                ) : (
+                                  'Resolve'
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        )
+                      })}
                     </div>
                   )}
                 </div>
