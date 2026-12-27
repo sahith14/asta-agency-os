@@ -54,22 +54,15 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-/** Silver monolith bar — the shared mark recoloured to pure greys. */
+/** Official ASTA white logo mark (transparent PNG extracted from brand master). */
 function MonoMark({ className }: { className?: string }) {
   return (
-    <span
+    <img
+      src="/images/site/asta-logo-white.png"
+      alt=""
       aria-hidden="true"
-      className={cn('relative flex items-stretch overflow-hidden rounded-[3px]', className)}
-    >
-      <span
-        className="h-full w-full"
-        style={{
-          background:
-            'linear-gradient(105deg, #f5f5f5 0%, #6a6a6a 32%, #e8e8e8 50%, #4a4a4a 70%, #d4d4d4 100%)',
-        }}
-      />
-      <span className="absolute inset-y-0 right-0 w-[2px] bg-white/90" />
-    </span>
+      className={cn('w-auto shrink-0 object-contain', className)}
+    />
   )
 }
 
@@ -117,10 +110,10 @@ export function MonoHeader() {
           {/* LEFT — monochrome monolith logo */}
           <Link
             href="/"
-            className="group flex shrink-0 items-center gap-2.5"
+            className="group flex shrink-0 items-center gap-3"
             aria-label={`${site.company.name} home`}
           >
-            <MonoMark className="h-7 w-[14px] shadow-[0_0_16px_rgba(255,255,255,0.16)]" />
+            <MonoMark className="h-[22px] sm:h-[24px]" />
             <span
               className={cn(
                 cinzel.className,

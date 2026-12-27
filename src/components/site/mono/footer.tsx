@@ -56,20 +56,13 @@ export function MonoFooter() {
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.3fr_0.9fr_1fr_1.1fr_0.8fr]">
           {/* identity */}
           <div>
-            <div className="flex items-center gap-2.5">
-              <span
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/site/asta-logo-white.png"
+                alt=""
                 aria-hidden="true"
-                className="relative flex h-8 w-[18px] items-stretch overflow-hidden rounded-[3px] shadow-[0_0_18px_rgba(255,255,255,0.18)]"
-              >
-                <span
-                  className="h-full w-full"
-                  style={{
-                    background:
-                      'linear-gradient(105deg, #f5f5f5 0%, #6a6a6a 32%, #e8e8e8 50%, #4a4a4a 70%, #d4d4d4 100%)',
-                  }}
-                />
-                <span className="absolute inset-y-0 right-0 w-[2px] bg-white/90" />
-              </span>
+                className="h-[24px] w-auto shrink-0 object-contain"
+              />
               <span
                 className={`${cinzel.className} inline-block origin-left scale-x-[1.1] text-[0.96rem] font-medium uppercase tracking-[0.12em] text-white`}
               >
