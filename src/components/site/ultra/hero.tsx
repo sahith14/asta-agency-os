@@ -22,50 +22,6 @@ const WORDS = [
   { text: 'GROW.', outline: false },
 ] as const
 
-/** Rotating circular badge — opens the project configurator on click. */
-function RotatingBadge({ onClick, festive }: { onClick: () => void; festive?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      data-testid="hero-badge-cta"
-      aria-label="Work with us — open the project configurator"
-      className={`group absolute z-20 hidden h-28 w-28 items-center justify-center md:flex lg:h-32 lg:w-32 ${
-        festive
-          ? 'bottom-20 right-[29%] lg:bottom-24 lg:right-[30%]'
-          : 'bottom-16 right-5 lg:bottom-20 lg:right-10'
-      }`}
-    >
-      <svg
-        viewBox="0 0 120 120"
-        className="ultra-spin absolute inset-0 h-full w-full"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <defs>
-          <path
-            id="ultra-badge-ring"
-            d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"
-            fill="none"
-          />
-        </defs>
-        <text
-          fill="rgba(255,255,255,0.92)"
-          className="font-dharma text-[14px] font-bold tracking-[0.22em]"
-        >
-          <textPath href="#ultra-badge-ring" textLength="288" lengthAdjust="spacingAndGlyphs">
-            WORK WITH US · WORK WITH US · WORK WITH US ·
-          </textPath>
-        </text>
-      </svg>
-      <ArrowRight
-        className="h-4 w-4 text-white transition-transform duration-300 group-hover:translate-x-1"
-        aria-hidden="true"
-      />
-    </button>
-  )
-}
-
 /** Registration-mark "+" for the corners. */
 function Crosshair({ className }: { className: string }) {
   return (
@@ -230,8 +186,6 @@ export function UltraHero() {
           </button>
         </motion.div>
       </div>
-
-      <RotatingBadge onClick={() => openConfigurator()} festive={festive} />
 
       {/* ── bottom ticker — closes the hero; Selected Work starts right after */}
       <UltraMarquee />
