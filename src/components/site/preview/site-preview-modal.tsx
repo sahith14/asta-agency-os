@@ -19,10 +19,10 @@ type DeviceMode = 'desktop' | 'tablet' | 'mobile'
 type ZoomMode = 'fit' | '50' | '75' | '90' | '100'
 type LoadStatus = 'loading' | 'loaded' | 'blocked' | 'timeout'
 
-const DEVICE_CONFIG: Record<DeviceMode, { label: string; widthPx: number | null; heightMin: number }> = {
-  desktop: { label: 'Desktop', widthPx: null, heightMin: 0 },
-  tablet: { label: 'Tablet', widthPx: 768, heightMin: 900 },
-  mobile: { label: 'Mobile', widthPx: 390, heightMin: 780 },
+const DEVICE_CONFIG: Record<DeviceMode, { label: string; widthPx: number | null; heightPx: number }> = {
+  desktop: { label: 'Desktop', widthPx: null, heightPx: 0 },
+  tablet: { label: 'Tablet', widthPx: 768, heightPx: 1024 },
+  mobile: { label: 'Mobile', widthPx: 390, heightPx: 844 },
 }
 
 const ZOOM_OPTIONS: Array<{ value: ZoomMode; label: string }> = [
@@ -123,25 +123,32 @@ function PreviewSession({
     setFrameKey(k => k + 1)
   }, [liveFrame])
 
-  // Compute actual viewport width & CSS scale factor
-  const padX = device === 'desktop' ? 0 : 32
+  // Compute actual viewport dimensions & scale so Tablet / Mobile fit 100%
+  // top-to-bottom and left-to-right inside the stage in "Fit" mode (zero outer scroll).
+  const padX = device === 'desktop' ? 0 : 40
+  const padY = device === 'desktop' ? 0 : 32
   const availW = Math.max(200, stageSize.width - padX)
+  const availH = Math.max(240, stageSize.height - padY)
   const logicalWidth = DEVICE_CONFIG[device].widthPx ?? availW
+  const logicalHeight =
+    device === 'desktop' ? Math.round(stageSize.height) : DEVICE_CONFIG[device].heightPx
 
   const numericScale =
     zoom === 'fit'
-      ? Math.min(1, availW / logicalWidth)
+      ? device === 'desktop'
+        ? 1
+        : Math.min(1, availW / logicalWidth, availH / logicalHeight)
       : Number(zoom) / 100
 
   const displayWidth = Math.round(logicalWidth * numericScale)
-  const innerHeight = Math.max(
-    Math.round(stageSize.height / numericScale),
-    device === 'desktop' ? Math.round(stageSize.height / numericScale) : DEVICE_CONFIG[device].heightMin,
-  )
+  const innerHeight =
+    device === 'desktop'
+      ? Math.round(stageSize.height / numericScale)
+      : logicalHeight
   const displayHeight =
     device === 'desktop'
       ? Math.round(stageSize.height)
-      : Math.round(innerHeight * numericScale)
+      : Math.round(logicalHeight * numericScale)
 
   const headerMeta = [target.categoryLabel, target.divisionLabel].filter(Boolean).join(' / ') || 'WEBSITES / WEB & DIGITAL'
 
@@ -328,7 +335,10 @@ function PreviewSession({
         {/* C. WEBSITE PREVIEW STAGE */}
         <div
           ref={stageRef}
-          className="relative flex-1 overflow-auto bg-[#060608]"
+          className={cn(
+            'relative flex-1 bg-[#060608]',
+            zoom === 'fit' ? 'overflow-hidden' : 'overflow-auto',
+          )}
         >
           {liveFrame ? (
             <div
@@ -336,7 +346,9 @@ function PreviewSession({
                 'flex w-full justify-center',
                 device === 'desktop' && zoom === 'fit'
                   ? 'h-full items-stretch p-0'
-                  : 'min-h-full items-start p-4 sm:p-6',
+                  : zoom === 'fit'
+                    ? 'h-full items-center p-4'
+                    : 'min-h-full items-start p-4 sm:p-6',
               )}
             >
               <div
@@ -349,7 +361,7 @@ function PreviewSession({
                 }}
                 className={cn(
                   'relative shrink-0 overflow-hidden bg-white',
-                  device !== 'desktop' && 'rounded-xl border border-white/20 shadow-[0_20px_60px_rgba(0,0,0,0.7)]',
+                  device !== 'desktop' && 'rounded-2xl border border-white/20 shadow-[0_24px_64px_rgba(0,0,0,0.75)]',
                 )}
               >
                 {/* Loading skeleton overlay */}
