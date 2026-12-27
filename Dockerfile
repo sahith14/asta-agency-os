@@ -44,7 +44,7 @@ ENV HOSTNAME=0.0.0.0
 # SQLite on the persistent volume (override only if you mount elsewhere).
 ENV DATABASE_URL="file:/app/db/custom.db"
 
-RUN mkdir -p /app/db /app/public/uploads/portfolio /app/public/uploads/versions
+RUN mkdir -p /app/db /app/public/uploads/portfolio /app/public/uploads/versions /app/public/uploads/galaxy
 VOLUME ["/app/db", "/app/public/uploads"]
 
 # Full node_modules first (gives the entrypoint the Prisma CLI for the

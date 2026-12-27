@@ -87,9 +87,13 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (vErr) return vErr
 
   const safeAttachment =
-    data.attachmentUrl && /^(https?:\/\/|\/)/i.test(data.attachmentUrl)
+    data.attachmentUrl && /^\/api\/uploads\/galaxy\/[a-zA-Z0-9._-]+$/.test(data.attachmentUrl)
       ? data.attachmentUrl
       : null
+
+  if (data.attachmentUrl && !safeAttachment) {
+    return jsonError('Only uploaded Galaxy files can be attached', 400)
+  }
 
   const msg = await db.galaxyMessage.create({
     data: {

@@ -81,6 +81,7 @@ export function uploadFile(
   file: File,
   onProgress?: (pct: number) => void,
   timeoutMs = 5 * 60 * 1000,
+  extraFields?: Record<string, string>,
 ): Promise<UploadResult> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
@@ -116,6 +117,9 @@ export function uploadFile(
 
     const fd = new FormData()
     fd.append('file', file)
+    if (extraFields) {
+      for (const [k, v] of Object.entries(extraFields)) fd.append(k, v)
+    }
     xhr.send(fd)
   })
 }

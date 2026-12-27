@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, FormEvent } from 'react'
-import { api, fmtDateTime } from '@/lib/client'
+import { api, fmtDateTime, uploadFile } from '@/lib/client'
 import { useToast } from '@/hooks/use-toast'
 import { VoiceStage, type VoiceParticipant } from '@/components/galaxy/voice-stage'
 import { Button } from '@/components/ui/button'
@@ -13,8 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import Link from 'next/link'
 import {
-  ArrowLeft, CalendarDays, Compass, Copy, Hash, Loader2, MessageSquare, Paperclip, Pencil, Phone, Pin,
-  Plus, Reply, Search, Send, Sparkles, Trash2, Users, Video, Volume2, X,
+  ArrowLeft, CalendarDays, Compass, Copy, Download, FileText, Hash, Loader2, MessageSquare, Paperclip, Pencil, Phone, Pin,
+  Plus, Reply, Search, Send, Sparkles, Trash2, Upload, Users, Video, Volume2, X,
 } from 'lucide-react'
 
 interface GalaxyChannel {
@@ -70,10 +70,92 @@ interface GalaxyMessage {
 }
 
 const QUICK_EMOJIS = ['👍', '🔥', '✅', '👀', '🎬']
+const ACCEPT_FILES = 'image/*,video/*,audio/*,.pdf,.zip,.txt,.csv,.md,.docx,.xlsx,.pptx'
+
+function extOf(url: string): string {
+  const clean = url.split('?')[0] ?? ''
+  const dot = clean.lastIndexOf('.')
+  return dot >= 0 ? clean.slice(dot).toLowerCase() : ''
+}
+
+function fmtSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+function MessageAttachment({ url, name }: { url: string; name: string | null }) {
+  const ext = extOf(url)
+  const label = name || url.split('/').pop() || 'Attachment'
+  const isImage = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext)
+  const isVideo = ['.mp4', '.webm', '.mov'].includes(ext)
+  const isAudio = ['.mp3', '.wav', '.ogg', '.m4a'].includes(ext)
+
+  if (isImage) {
+    return (
+      <div className="mt-2 space-y-1">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-block">
+          <img
+            src={url}
+            alt={label}
+            className="max-h-72 max-w-full rounded-lg border border-white/15 bg-black object-contain hover:border-white/35 transition-colors"
+          />
+        </a>
+        <p className="text-[11px] text-white/45">{label}</p>
+      </div>
+    )
+  }
+
+  if (isVideo) {
+    return (
+      <div className="mt-2 space-y-1 max-w-lg">
+        <video
+          src={url}
+          controls
+          preload="metadata"
+          className="max-h-72 w-full rounded-lg border border-white/15 bg-black"
+        />
+        <a
+          href={url}
+          download={label}
+          className="inline-flex items-center gap-1 text-[11px] text-white/55 hover:text-white"
+        >
+          <Download className="h-3 w-3" /> {label}
+        </a>
+      </div>
+    )
+  }
+
+  if (isAudio) {
+    return (
+      <div className="mt-2 space-y-1 max-w-sm rounded-lg border border-white/15 bg-white/5 p-2.5">
+        <p className="text-[11px] text-white/70 truncate flex items-center gap-1.5">
+          <Paperclip className="h-3 w-3 shrink-0" /> {label}
+        </p>
+        <audio src={url} controls preload="metadata" className="w-full h-8" />
+      </div>
+    )
+  }
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      download={name || undefined}
+      className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/85 hover:bg-white/10 transition-colors"
+    >
+      <FileText className="h-4 w-4 shrink-0 text-white/70" />
+      <span className="truncate max-w-[260px]">{label}</span>
+      <Download className="h-3.5 w-3.5 shrink-0 text-white/55" />
+    </a>
+  )
+}
 
 export default function GalaxyPage() {
   const { toast } = useToast()
   const bottomRef = useRef<HTMLDivElement | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [me, setMe] = useState<{ id: string; name: string; roleLabel: string; isOwner: boolean } | null>(null)
   const [servers, setServers] = useState<GalaxyServer[]>([])
@@ -103,7 +185,9 @@ export default function GalaxyPage() {
   const [editingMsg, setEditingMsg] = useState<GalaxyMessage | null>(null)
   const [attachUrl, setAttachUrl] = useState('')
   const [attachName, setAttachName] = useState('')
-  const [attachOpen, setAttachOpen] = useState(false)
+  const [attachSize, setAttachSize] = useState<number | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadPct, setUploadPct] = useState(0)
 
   // Modals
   const [createServerOpen, setCreateServerOpen] = useState(false)
@@ -242,9 +326,38 @@ export default function GalaxyPage() {
     }
   }
 
+  async function onPickFile(file: File | null) {
+    if (!file || !activeChannelId) return
+    setUploading(true)
+    setUploadPct(0)
+    try {
+      const res = await uploadFile(
+        '/api/galaxy/upload',
+        file,
+        pct => setUploadPct(pct),
+        5 * 60 * 1000,
+        { channelId: activeChannelId },
+      )
+      setAttachUrl(res.url)
+      setAttachName(res.originalName)
+      setAttachSize(res.sizeBytes)
+      toast({ title: 'File ready to send', description: res.originalName })
+    } catch (err) {
+      toast({
+        title: 'Upload failed',
+        description: err instanceof Error ? err.message : 'Could not upload file',
+        variant: 'destructive',
+      })
+    } finally {
+      setUploading(false)
+      setUploadPct(0)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
   async function sendMessage(e?: FormEvent) {
     e?.preventDefault()
-    if (!activeChannelId || (!draft.trim() && !attachUrl.trim())) return
+    if (!activeChannelId || uploading || (!draft.trim() && !attachUrl.trim())) return
     setSending(true)
     try {
       if (editingMsg) {
@@ -268,6 +381,7 @@ export default function GalaxyPage() {
       setReplyTo(null)
       setAttachUrl('')
       setAttachName('')
+      setAttachSize(null)
       await loadMessages(activeChannelId)
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 80)
     } catch (err) {
@@ -728,14 +842,7 @@ export default function GalaxyPage() {
                     </div>
                     <p className="text-sm text-white/90 whitespace-pre-wrap break-words leading-relaxed">{m.body}</p>
                     {m.attachmentUrl && (
-                      <a
-                        href={m.attachmentUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1.5 inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/5 px-2.5 py-1 text-xs text-white/85 hover:bg-white/10"
-                      >
-                        <Paperclip className="h-3.5 w-3.5" /> {m.attachmentName || m.attachmentUrl}
-                      </a>
+                      <MessageAttachment url={m.attachmentUrl} name={m.attachmentName} />
                     )}
                     {m.reactions.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
@@ -800,8 +907,25 @@ export default function GalaxyPage() {
               </div>
             )}
             <div className="flex items-end gap-2">
-              <Button type="button" size="icon" variant="ghost" className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10 shrink-0" onClick={() => setAttachOpen(true)} title="Attach link/file URL">
-                <Paperclip className="h-4 w-4" />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPT_FILES}
+                className="hidden"
+                aria-label="Upload file"
+                onChange={e => onPickFile(e.target.files?.[0] ?? null)}
+              />
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                disabled={uploading || !!editingMsg}
+                className="h-9 w-9 text-white/60 hover:text-white hover:bg-white/10 shrink-0"
+                onClick={() => fileInputRef.current?.click()}
+                title="Upload file"
+                aria-label="Upload file"
+              >
+                {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               </Button>
               <Textarea
                 rows={1}
@@ -816,15 +940,32 @@ export default function GalaxyPage() {
                 placeholder={`Message ${activeChannel.kind === 'DM' ? activeChannel.name : `#${activeChannel.name}`}…`}
                 className="min-h-[38px] max-h-32 resize-none bg-white/5 border-white/15 text-white placeholder:text-white/35 text-sm"
               />
-              <Button type="submit" size="icon" disabled={sending || (!draft.trim() && !attachUrl.trim())} className="h-9 w-9 shrink-0 bg-white text-black hover:bg-white/85">
+              <Button type="submit" size="icon" disabled={sending || uploading || (!draft.trim() && !attachUrl.trim())} className="h-9 w-9 shrink-0 bg-white text-black hover:bg-white/85">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </Button>
             </div>
-            {attachUrl && (
-              <p className="text-[11px] text-white/55 flex items-center gap-1.5">
-                <Paperclip className="h-3 w-3" /> Attached: {attachName || attachUrl}
-                <button type="button" onClick={() => { setAttachUrl(''); setAttachName('') }} className="underline hover:text-white">remove</button>
-              </p>
+            {uploading && (
+              <div className="space-y-1">
+                <p className="text-[11px] text-white/65">Uploading… {uploadPct}%</p>
+                <div className="h-1 w-full rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuenow={uploadPct} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full bg-white transition-all duration-150" style={{ width: `${uploadPct}%` }} />
+                </div>
+              </div>
+            )}
+            {attachUrl && !uploading && (
+              <div className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] text-white/80">
+                <Paperclip className="h-3 w-3 shrink-0" />
+                <span className="truncate max-w-[260px]">{attachName || 'Attachment'}</span>
+                {attachSize !== null && <span className="text-white/45">{fmtSize(attachSize)}</span>}
+                <button
+                  type="button"
+                  onClick={() => { setAttachUrl(''); setAttachName(''); setAttachSize(null) }}
+                  className="text-white/55 hover:text-white ml-1"
+                  aria-label="Remove attachment"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
             )}
           </form>
         )}
@@ -939,17 +1080,6 @@ export default function GalaxyPage() {
               <Copy className="h-4 w-4 mr-1" /> Copy
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={attachOpen} onOpenChange={setAttachOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Attach Link or File URL</DialogTitle></DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5"><Label>URL (https:// or /uploads/…)</Label><Input value={attachUrl} onChange={e => setAttachUrl(e.target.value)} placeholder="https://..." /></div>
-            <div className="space-y-1.5"><Label>Label</Label><Input value={attachName} onChange={e => setAttachName(e.target.value)} placeholder="e.g. Draft Cut v2" /></div>
-          </div>
-          <DialogFooter><Button onClick={() => setAttachOpen(false)}>Attach</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
