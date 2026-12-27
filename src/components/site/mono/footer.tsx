@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Cinzel } from 'next/font/google'
-import { ArrowUpRight, Instagram, Linkedin, MapPin, Twitter } from 'lucide-react'
+import { ArrowUpRight, Instagram, MapPin } from 'lucide-react'
 import { site, CONTACT_PLACEHOLDERS } from '@/lib/site-content'
 
 const cinzel = Cinzel({
@@ -26,8 +26,6 @@ const cinzel = Cinzel({
 
 const SOCIALS = [
   { label: 'Instagram', icon: Instagram, href: 'https://www.instagram.com/astavisuals/' },
-  { label: 'LinkedIn', icon: Linkedin, href: null },
-  { label: 'X', icon: Twitter, href: null },
 ]
 
 const NAV = [
@@ -153,34 +151,23 @@ export function MonoFooter() {
             </ul>
           </div>
 
-          {/* social — Instagram is real (@astavisuals); others honest placeholders */}
+          {/* social — real Instagram (@astavisuals) only */}
           <div>
             <h2 className="mono-label text-white/40">Social</h2>
             <div className="mt-5 flex gap-3">
-              {SOCIALS.map(s =>
-                s.href ? (
-                  <a
-                    key={s.label}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${s.label} — ${site.company.name}`}
-                    title={`${s.label} — @astavisuals`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/45 transition-colors duration-300 hover:border-white/40 hover:text-white"
-                  >
-                    <s.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  </a>
-                ) : (
-                  <span
-                    key={s.label}
-                    aria-label={`${s.label} (coming soon)`}
-                    title={`${s.label} — coming soon`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/45"
-                  >
-                    <s.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  </span>
-                )
-              )}
+              {SOCIALS.map(s => (
+                <a
+                  key={s.label}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${s.label} — ${site.company.name}`}
+                  title={`${s.label} — @astavisuals`}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/45 transition-colors duration-300 hover:border-white/40 hover:text-white"
+                >
+                  <s.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                </a>
+              ))}
             </div>
           </div>
         </div>

@@ -2,11 +2,9 @@ import type { Metadata } from 'next'
 import { db } from '@/lib/db'
 import { publicFileExists } from '@/lib/site-media'
 import { categoryLabel } from '@/lib/site-content'
-import { loadPricingCatalog } from '@/lib/public-pricing-server'
 import { toEmbed } from '@/lib/embeds'
 import { UltraHero } from '@/components/site/ultra/hero'
 import { UltraWork } from '@/components/site/ultra/work'
-import { UltraServices } from '@/components/site/ultra/services'
 import { UltraAbout } from '@/components/site/ultra/about'
 import { UltraProcess } from '@/components/site/ultra/process'
 import { UltraConfigurator } from '@/components/site/ultra/configurator-section'
@@ -50,14 +48,11 @@ export const dynamic = 'force-dynamic'
  * system via their own page-level wrappers.
  */
 export default async function HomePage() {
-  const [works, pricingCatalog] = await Promise.all([
-    db.portfolioItem.findMany({
-      where: { published: true },
-      orderBy: [{ featured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
-      take: 12,
-    }),
-    loadPricingCatalog(false),
-  ])
+  const works = await db.portfolioItem.findMany({
+    where: { published: true },
+    orderBy: [{ featured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }],
+    take: 12,
+  })
 
   const showroomItems: ShowroomItem[] = works.map(w => {
     // social platform links (YouTube / Instagram / Vimeo) play via their
@@ -97,10 +92,7 @@ export default async function HomePage() {
       {/* 2 — Selected work: DB-backed, IMMEDIATELY after the hero */}
       <UltraWork items={showroomItems} />
 
-      {/* 3 — Services & capabilities (white plate + #packages deep-link) */}
-      <UltraServices catalog={pricingCatalog} />
-
-      {/* 4 — About ASTA (real story, mission, why-us) */}
+      {/* 3 — About ASTA (real story, mission, why-us) */}
       <UltraAbout />
 
       {/* 5 — Our approach (the real seven steps, deep-linked as /#process) */}
