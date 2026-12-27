@@ -493,7 +493,7 @@
   filter: drop-shadow(0 0 6px var(--spark-color));
 }
 
-/* Rising rocket trail: shoots up from behind the greeting to the burst apex */
+/* Rising rocket trail: shoots up from behind the greeting to exact apex at 18% */
 .fireworkRocket {
   position: absolute;
   left: 50%;
@@ -504,14 +504,14 @@
   background: linear-gradient(
     to bottom,
     #fffdf5 0%,
-    var(--spark-color) 24%,
-    rgba(255, 224, 160, 0.25) 68%,
+    var(--spark-color) 28%,
+    rgba(255, 224, 160, 0.25) 72%,
     transparent 100%
   );
   transform-origin: 50% 0%;
-  transform: translate3d(-50%, var(--launch-dist), 0) scaleY(0.8);
+  transform: translate3d(-50%, var(--launch-dist), 0) scaleY(1);
   opacity: 0;
-  animation: fireworkRocketLaunch 5s cubic-bezier(0.16, 0.9, 0.3, 1) infinite;
+  animation: fireworkRocketLaunch 4.5s linear infinite;
   animation-delay: var(--burst-delay);
   will-change: transform, opacity;
 }
@@ -529,7 +529,7 @@
   transform: translateX(-50%);
 }
 
-/* Brief shockwave ignition flash right as the rocket hits apex ("BOOM!") */
+/* Brief shockwave ignition flash right at apex detonation (18%) */
 .fireworkFlash {
   position: absolute;
   left: 50%;
@@ -545,7 +545,7 @@
   );
   transform: translate(-50%, -50%) scale(0.15);
   opacity: 0;
-  animation: fireworkFlashPop 5s ease-out infinite;
+  animation: fireworkFlashPop 4.5s linear infinite;
   animation-delay: var(--burst-delay);
   will-change: transform, opacity;
 }
@@ -560,7 +560,7 @@
   background: #fff8e6;
   transform: translate(-50%, -50%) scale(0);
   opacity: 0;
-  animation: fireworkCorePop 5s ease-out infinite;
+  animation: fireworkCorePop 4.5s linear infinite;
   animation-delay: var(--burst-delay);
   will-change: transform, opacity;
 }
@@ -580,8 +580,8 @@
     translateY(0)
     scaleY(0.1);
   opacity: 0;
-  animation: fireworkRayAnim 5s cubic-bezier(0.14, 0.85, 0.28, 1) infinite;
-  animation-delay: calc(var(--burst-delay) + var(--ray-delay));
+  animation: fireworkRayAnim 4.5s linear infinite;
+  animation-delay: var(--burst-delay);
   will-change: transform, opacity;
 }
 
@@ -595,32 +595,12 @@
   background: var(--spark-color);
   opacity: 0;
   transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.35);
-  animation: fireworkSparkAnim 5s ease-out infinite;
+  animation: fireworkSparkAnim 4.5s linear infinite;
   animation-delay: calc(var(--burst-delay) + var(--spark-delay));
   will-change: transform, opacity;
 }
 
-/* Balanced 5-burst crown centered directly over "HAPPY NEW YEAR 2027" */
-.fireworkPink {
-  --spark-color: #ff9cba;
-  --burst-delay: 0.9s;
-  --launch-dist: 175px;
-  left: 11%;
-  top: 72%;
-  width: 58px;
-  height: 58px;
-}
-
-.fireworkPurple {
-  --spark-color: #c8a3ff;
-  --burst-delay: 2.3s;
-  --launch-dist: 215px;
-  left: 29%;
-  top: 40%;
-  width: 64px;
-  height: 64px;
-}
-
+/* Even 0.90s musical rhythm across 4.50s loop (zero dead air, zero collision) */
 .fireworkGold {
   --spark-color: #ffdb9b;
   --burst-delay: 0s;
@@ -633,7 +613,7 @@
 
 .fireworkBlue {
   --spark-color: #91caff;
-  --burst-delay: 1.6s;
+  --burst-delay: 0.9s;
   --launch-dist: 218px;
   left: 73%;
   top: 38%;
@@ -641,9 +621,19 @@
   height: 64px;
 }
 
+.fireworkPurple {
+  --spark-color: #c8a3ff;
+  --burst-delay: 1.8s;
+  --launch-dist: 215px;
+  left: 29%;
+  top: 40%;
+  width: 64px;
+  height: 64px;
+}
+
 .fireworkRose {
   --spark-color: #ffb99d;
-  --burst-delay: 3.1s;
+  --burst-delay: 2.7s;
   --launch-dist: 180px;
   left: 90%;
   top: 68%;
@@ -651,117 +641,157 @@
   height: 56px;
 }
 
-/* Phase 1 (0% -> 22%): Rocket launches from bottom -> burst apex */
+.fireworkPink {
+  --spark-color: #ff9cba;
+  --burst-delay: 3.6s;
+  --launch-dist: 175px;
+  left: 11%;
+  top: 72%;
+  width: 58px;
+  height: 58px;
+}
+
+/* Phase 1 (0% -> 18% = 0.81s): Smooth realistic climb with gravity deceleration */
 @keyframes fireworkRocketLaunch {
   0% {
     opacity: 0;
-    transform: translate3d(-50%, var(--launch-dist), 0) scaleY(1.1);
+    transform: translate3d(-50%, var(--launch-dist), 0) scaleY(1.15);
+    animation-timing-function: ease-out;
   }
-  4% {
-    opacity: 0.95;
+  2.5% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(var(--launch-dist) * 0.78), 0) scaleY(1.08);
+    animation-timing-function: linear;
+  }
+  9% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(var(--launch-dist) * 0.36), 0) scaleY(0.86);
+    animation-timing-function: ease-out;
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(var(--launch-dist) * 0.05), 0) scaleY(0.45);
+    animation-timing-function: ease-out;
   }
   18% {
     opacity: 1;
-    transform: translate3d(-50%, 10px, 0) scaleY(0.85);
+    transform: translate3d(-50%, 0px, 0) scaleY(0.18);
   }
-  22% {
-    opacity: 0.9;
-    transform: translate3d(-50%, 0px, 0) scaleY(0.25);
-  }
-  24%, 100% {
+  19%, 100% {
     opacity: 0;
     transform: translate3d(-50%, 0px, 0) scaleY(0.05);
   }
 }
 
-/* Phase 2 (21% -> 31%): Flash pop at apex ("BOOM!") */
+/* Phase 2 (18% -> 28%): Exact frame-locked ignition flash ("BOOM!") */
 @keyframes fireworkFlashPop {
-  0%, 20% {
+  0%, 17.5% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.1);
   }
-  23% {
+  18.5% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.65);
+    transform: translate(-50%, -50%) scale(1.25);
+    animation-timing-function: ease-out;
   }
-  29% {
-    opacity: 0.35;
-    transform: translate(-50%, -50%) scale(2.4);
+  22% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(2.15);
+    animation-timing-function: ease-out;
   }
-  34%, 100% {
+  28%, 100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(2.6);
   }
 }
 
 @keyframes fireworkCorePop {
-  0%, 20% {
+  0%, 17.5% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0);
   }
-  23% {
+  18.5% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.25);
+    transform: translate(-50%, -50%) scale(1.3);
+    animation-timing-function: ease-out;
   }
-  44% {
-    opacity: 0.5;
-    transform: translate(-50%, -50%) scale(0.85);
+  32% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.9);
+    animation-timing-function: ease-in;
   }
-  58%, 100% {
+  44%, 100% {
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.2);
   }
 }
 
-/* Phase 3 (22% -> 72%): Radial burst rays explode outward & fade */
+/* Phase 3 (18% -> 62%): All 16 rays explode SIMULTANEOUSLY at exact 18% */
 @keyframes fireworkRayAnim {
-  0%, 21% {
+  0%, 17.8% {
     opacity: 0;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
       translateY(0)
-      scaleY(0.1);
+      scaleY(0.08);
+  }
+  19% {
+    opacity: 1;
+    transform:
+      translate(-50%, -100%)
+      rotate(var(--angle))
+      translateY(-3px)
+      scaleY(0.95);
+    animation-timing-function: cubic-bezier(0.16, 0.85, 0.3, 1);
   }
   27% {
     opacity: 1;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
-      translateY(-7px)
-      scaleY(1.08);
+      translateY(-13px)
+      scaleY(1.12);
+    animation-timing-function: ease-out;
   }
-  52% {
-    opacity: 0.62;
+  46% {
+    opacity: 0.52;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
-      translateY(-20px)
-      scaleY(0.74);
+      translateY(-24px)
+      scaleY(0.64);
+    animation-timing-function: ease-in;
   }
-  74%, 100% {
+  62%, 100% {
     opacity: 0;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
-      translateY(-29px)
-      scaleY(0.18);
+      translateY(-30px)
+      scaleY(0.16);
   }
 }
 
-/* Phase 4 (23% -> 74%): Secondary sparks drift outward with gentle gravity */
+/* Phase 4 (19% -> 66%): Secondary sparks fly out immediately after flash + gentle drop */
 @keyframes fireworkSparkAnim {
-  0%, 22% {
+  0%, 18.5% {
     opacity: 0;
     transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.35);
   }
-  30% {
+  22% {
     opacity: 1;
-    transform: translate(-50%, -50%) translate3d(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5), 0) scale(1.1);
+    transform: translate(-50%, -50%) translate3d(calc(var(--tx) * 0.42), calc(var(--ty) * 0.42), 0) scale(1.15);
+    animation-timing-function: ease-out;
   }
-  70%, 100% {
+  44% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) translate3d(calc(var(--tx) * 0.86), calc(var(--ty) * 0.86 + 3px), 0) scale(0.85);
+    animation-timing-function: ease-in;
+  }
+  66%, 100% {
     opacity: 0;
-    transform: translate(-50%, -50%) translate3d(var(--tx), calc(var(--ty) + 8px), 0) scale(0.25);
+    transform: translate(-50%, -50%) translate3d(var(--tx), calc(var(--ty) + 10px), 0) scale(0.2);
   }
 }
 

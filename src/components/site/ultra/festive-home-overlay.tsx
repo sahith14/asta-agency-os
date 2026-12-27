@@ -66,10 +66,10 @@ const TREE_LIGHTS: Array<{ cx: number; cy: number; r: number; delay: string }> =
 
 const RAY_ANGLES = Array.from({ length: 16 }, (_, index) => index * 22.5)
 const SPARK_OFFSETS: Array<{ x: string; y: string; delay: string }> = [
-  { x: '-22px', y: '-14px', delay: '0.18s' },
-  { x: '24px', y: '-12px', delay: '0.26s' },
-  { x: '-16px', y: '18px', delay: '0.32s' },
-  { x: '18px', y: '16px', delay: '0.22s' },
+  { x: '-26px', y: '-16px', delay: '0s' },
+  { x: '26px', y: '-14px', delay: '0.03s' },
+  { x: '-20px', y: '20px', delay: '0.02s' },
+  { x: '22px', y: '18px', delay: '0.04s' },
 ]
 
 function Firework({ className }: { className: string }) {
@@ -80,16 +80,11 @@ function Firework({ className }: { className: string }) {
       {/* Brief white-gold apex flash on detonation */}
       <span className={styles.fireworkFlash} />
       <span className={styles.fireworkCore} />
-      {RAY_ANGLES.map((angle, index) => (
+      {RAY_ANGLES.map(angle => (
         <span
           key={angle}
           className={styles.fireworkRay}
-          style={
-            {
-              '--angle': `${angle}deg`,
-              '--ray-delay': `${index * 0.014}s`,
-            } as CSSProperties
-          }
+          style={{ '--angle': `${angle}deg` } as CSSProperties}
         />
       ))}
       {SPARK_OFFSETS.map((s, index) => (
