@@ -405,17 +405,15 @@ export function FestiveHomeOverlay() {
         <SnowflakeGlyph size={16} />
       </span>
 
-      {/* New Year 2027 subtle fireworks layer — sits behind greeting text */}
-      <div className={styles.fireworksLayer} data-testid="newyear-fireworks" aria-hidden="true">
-        <Firework className={styles.fireworkGold} />
-        <Firework className={styles.fireworkPink} />
-        <Firework className={styles.fireworkBlue} />
-        <Firework className={styles.fireworkPurple} />
-        <Firework className={styles.fireworkRose} />
-      </div>
-
-      {/* G. New Year 2027 champagne-gold serif greeting */}
+      {/* G. New Year 2027 champagne-gold serif greeting + fireworks arc directly above */}
       <div className={`${styles.greeting} ${cormorant.className}`} data-testid="newyear-greeting">
+        <div className={styles.fireworksLayer} data-testid="newyear-fireworks" aria-hidden="true">
+          <Firework className={styles.fireworkPink} />
+          <Firework className={styles.fireworkPurple} />
+          <Firework className={styles.fireworkGold} />
+          <Firework className={styles.fireworkBlue} />
+          <Firework className={styles.fireworkRose} />
+        </div>
         <div className={styles.greetingSubRow}>
           <span className={styles.greetingLine} />
           <span className={styles.greetingEyebrow}>{FESTIVE_CONFIG.greetingTop}</span>
