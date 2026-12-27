@@ -86,10 +86,11 @@ export function FestiveHomeOverlay() {
     let particles: Particle[] = []
     let raf = 0
     let running = false
+    let inView = true
 
     function spawnParticles() {
-      const snowCount = width < 640 ? 40 : width < 1024 ? 72 : 108
-      const goldCount = width < 640 ? 10 : width < 1024 ? 18 : 28
+      const snowCount = width < 640 ? 28 : width < 1024 ? 50 : 74
+      const goldCount = width < 640 ? 8 : width < 1024 ? 14 : 20
 
       const snow: Particle[] = Array.from({ length: snowCount }, () => {
         // Keep left headline zone sparser & softer for crisp readability
@@ -133,7 +134,7 @@ export function FestiveHomeOverlay() {
       height = rect.height
       if (width <= 0 || height <= 0) return
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -145,6 +146,9 @@ export function FestiveHomeOverlay() {
       if (!ctx) return
       ctx.clearRect(0, 0, width, height)
 
+      // Batch snow in a single fill path for minimal canvas state switches
+      ctx.beginPath()
+      ctx.fillStyle = 'rgba(244, 242, 236, 0.42)'
       for (const p of particles) {
         if (animate) {
           p.y += p.speedY
@@ -163,22 +167,27 @@ export function FestiveHomeOverlay() {
           if (p.x > width + 6) p.x = -6
         }
 
-        const twinkle = p.gold ? 0.55 + 0.45 * Math.sin(p.phase * 1.9) : 1
-        const alpha = Math.max(0.05, Math.min(0.95, p.baseOpacity * twinkle))
+        if (!p.gold) {
+          ctx.moveTo(p.x + p.radius, p.y)
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2)
+        }
+      }
+      ctx.fill()
 
+      // Subtle champagne-gold motes
+      for (const p of particles) {
+        if (!p.gold) continue
+        const twinkle = 0.55 + 0.45 * Math.sin(p.phase * 1.9)
+        const alpha = Math.max(0.08, Math.min(0.92, p.baseOpacity * twinkle))
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2)
-        if (p.gold) {
-          ctx.fillStyle = `rgba(246, 212, 140, ${alpha})`
-        } else {
-          ctx.fillStyle = `rgba(244, 242, 236, ${alpha})`
-        }
+        ctx.fillStyle = `rgba(246, 212, 140, ${alpha})`
         ctx.fill()
       }
     }
 
     function tick() {
-      if (!running || document.hidden) {
+      if (!running || document.hidden || !inView) {
         running = false
         return
       }
@@ -187,7 +196,7 @@ export function FestiveHomeOverlay() {
     }
 
     function start() {
-      if (running || document.hidden || motionMq.matches) return
+      if (running || document.hidden || !inView || motionMq.matches) return
       running = true
       raf = window.requestAnimationFrame(tick)
     }
@@ -198,7 +207,7 @@ export function FestiveHomeOverlay() {
     }
 
     const onVisibility = () => {
-      if (document.hidden) stop()
+      if (document.hidden || !inView) stop()
       else if (motionMq.matches) draw(false)
       else start()
     }
@@ -214,6 +223,13 @@ export function FestiveHomeOverlay() {
 
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
+    // Pause canvas loop automatically once user scrolls past the hero
+    const io = new IntersectionObserver(entries => {
+      inView = entries[0]?.isIntersecting ?? true
+      if (inView) start()
+      else stop()
+    })
+    io.observe(canvas)
     document.addEventListener('visibilitychange', onVisibility)
     motionMq.addEventListener('change', onMotionChange)
     resize()
@@ -222,6 +238,7 @@ export function FestiveHomeOverlay() {
     return () => {
       stop()
       ro.disconnect()
+      io.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
       motionMq.removeEventListener('change', onMotionChange)
     }

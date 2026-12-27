@@ -21,8 +21,15 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { Cinzel } from 'next/font/google'
 import { cn } from '@/lib/utils'
 import { site } from '@/lib/site-content'
+
+const cinzel = Cinzel({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  display: 'swap',
+})
 
 const MONO_NAV = [
   { href: '/', label: 'Home' },
@@ -99,7 +106,7 @@ export function MonoHeader() {
         className={cn(
           'site-mono fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-500',
           scrolled || open
-            ? 'border-b border-white/10 bg-black/90 backdrop-blur-md'
+            ? 'border-b border-white/10 bg-black/92 backdrop-blur-sm'
             : 'border-b border-transparent bg-transparent'
         )}
       >
@@ -111,7 +118,12 @@ export function MonoHeader() {
             aria-label={`${site.company.name} home`}
           >
             <MonoMark className="h-7 w-[14px] shadow-[0_0_16px_rgba(255,255,255,0.16)]" />
-            <span className="text-[0.88rem] font-semibold tracking-[0.16em] text-white">
+            <span
+              className={cn(
+                cinzel.className,
+                'inline-block origin-left scale-x-[1.1] text-[0.94rem] font-medium uppercase tracking-[0.12em] text-white',
+              )}
+            >
               {site.company.name}
             </span>
           </Link>

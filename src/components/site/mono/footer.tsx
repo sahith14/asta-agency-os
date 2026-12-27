@@ -1,6 +1,13 @@
 import Link from 'next/link'
+import { Cinzel } from 'next/font/google'
 import { ArrowUpRight, Instagram, Linkedin, MapPin, Twitter } from 'lucide-react'
 import { site, CONTACT_PLACEHOLDERS } from '@/lib/site-content'
+
+const cinzel = Cinzel({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  display: 'swap',
+})
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
@@ -63,7 +70,11 @@ export function MonoFooter() {
                 />
                 <span className="absolute inset-y-0 right-0 w-[2px] bg-white/90" />
               </span>
-              <span className="text-[0.95rem] font-semibold tracking-[0.14em]">{site.company.name}</span>
+              <span
+                className={`${cinzel.className} inline-block origin-left scale-x-[1.1] text-[0.96rem] font-medium uppercase tracking-[0.12em] text-white`}
+              >
+                {site.company.name}
+              </span>
             </div>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">
               {site.company.tagline}

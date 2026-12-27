@@ -92,7 +92,7 @@ export function UltraHero() {
       <motion.div
         aria-hidden="true"
         style={reduced ? undefined : { y: bgY }}
-        className="pointer-events-none absolute inset-0 z-0"
+        className="pointer-events-none absolute inset-0 z-0 transform-gpu will-change-transform"
       >
         <img
           src={festive ? '/images/site/hero-festive.jpg' : '/images/site/hero-eclipse.jpg'}

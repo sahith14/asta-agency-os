@@ -85,8 +85,11 @@ export default async function HomePage() {
     /* ULTRA scope — .site-mono flips tokens to neutral black & white and
        scopes the ultra-* utilities in globals.css. Grain overlays all. */
     <div className="site-mono relative bg-black text-white">
-      {/* film grain — whole-page texture, never interactive */}
-      <div aria-hidden="true" className="ultra-grain pointer-events-none absolute inset-0 z-20" />
+      {/* film grain — viewport-fixed so scrolling never re-tiles a 6000px SVG filter */}
+      <div
+        aria-hidden="true"
+        className="ultra-grain pointer-events-none fixed inset-0 z-20 will-change-transform [transform:translateZ(0)]"
+      />
 
       {/* 1 — Cinematic hero (staircase type; white ticker closes it) */}
       <UltraHero />
