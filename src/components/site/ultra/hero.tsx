@@ -111,7 +111,7 @@ export function UltraHero() {
       <motion.span
         aria-hidden="true"
         style={reduced ? undefined : { y: ghostY }}
-        className="pointer-events-none absolute -right-[2%] top-[19%] z-[1] hidden select-none font-dharma text-[32vw] font-black leading-none tracking-[0.02em] text-white/[0.045] lg:block"
+        className="pointer-events-none absolute right-[6%] top-[19%] z-[1] hidden select-none font-dharma text-[32vw] font-black leading-none tracking-[0.02em] text-white/[0.045] lg:block"
       >
         ASTA
       </motion.span>
