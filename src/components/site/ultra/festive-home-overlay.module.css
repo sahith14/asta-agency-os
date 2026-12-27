@@ -484,28 +484,85 @@
 .firework {
   --spark-color: #f5d18c;
   --burst-delay: 0s;
+  --launch-dist: 220px;
   position: absolute;
-  width: 68px;
-  height: 68px;
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.35);
-  animation: fireworkBurst 4.4s ease-out infinite;
-  animation-delay: var(--burst-delay);
+  width: 72px;
+  height: 72px;
+  transform: translate(-50%, -50%);
   pointer-events: none;
-  will-change: transform, opacity;
   filter: drop-shadow(0 0 6px var(--spark-color));
+}
+
+/* Rising rocket trail: shoots up from behind the greeting to the burst apex */
+.fireworkRocket {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 44px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    #fffdf5 0%,
+    var(--spark-color) 24%,
+    rgba(255, 224, 160, 0.25) 68%,
+    transparent 100%
+  );
+  transform-origin: 50% 0%;
+  transform: translate3d(-50%, var(--launch-dist), 0) scaleY(0.8);
+  opacity: 0;
+  animation: fireworkRocketLaunch 5s cubic-bezier(0.16, 0.9, 0.3, 1) infinite;
+  animation-delay: var(--burst-delay);
+  will-change: transform, opacity;
+}
+
+.fireworkRocket::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 10px 3px var(--spark-color);
+  transform: translateX(-50%);
+}
+
+/* Brief shockwave ignition flash right as the rocket hits apex ("BOOM!") */
+.fireworkFlash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.98) 0%,
+    var(--spark-color) 42%,
+    transparent 74%
+  );
+  transform: translate(-50%, -50%) scale(0.15);
+  opacity: 0;
+  animation: fireworkFlashPop 5s ease-out infinite;
+  animation-delay: var(--burst-delay);
+  will-change: transform, opacity;
 }
 
 .fireworkCore {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 4.5px;
-  height: 4.5px;
+  width: 5px;
+  height: 5px;
   border-radius: 9999px;
   background: #fff8e6;
-  transform: translate(-50%, -50%);
-  opacity: 0.95;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  animation: fireworkCorePop 5s ease-out infinite;
+  animation-delay: var(--burst-delay);
+  will-change: transform, opacity;
 }
 
 .fireworkRay {
@@ -513,17 +570,17 @@
   left: 50%;
   top: 50%;
   width: 1.75px;
-  height: 24px;
+  height: 26px;
   border-radius: 9999px;
-  background: linear-gradient(to top, var(--spark-color), transparent);
+  background: linear-gradient(to top, var(--spark-color), #fff9e6 22%, transparent);
   transform-origin: 50% 100%;
   transform:
     translate(-50%, -100%)
     rotate(var(--angle))
     translateY(0)
-    scaleY(0.15);
+    scaleY(0.1);
   opacity: 0;
-  animation: fireworkRayAnim 4.4s ease-out infinite;
+  animation: fireworkRayAnim 5s cubic-bezier(0.14, 0.85, 0.28, 1) infinite;
   animation-delay: calc(var(--burst-delay) + var(--ray-delay));
   will-change: transform, opacity;
 }
@@ -537,8 +594,8 @@
   border-radius: 9999px;
   background: var(--spark-color);
   opacity: 0;
-  transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.4);
-  animation: fireworkSparkAnim 4.4s ease-out infinite;
+  transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.35);
+  animation: fireworkSparkAnim 5s ease-out infinite;
   animation-delay: calc(var(--burst-delay) + var(--spark-delay));
   will-change: transform, opacity;
 }
@@ -546,125 +603,179 @@
 /* Balanced 5-burst crown centered directly over "HAPPY NEW YEAR 2027" */
 .fireworkPink {
   --spark-color: #ff9cba;
-  --burst-delay: 0.8s;
+  --burst-delay: 0.9s;
+  --launch-dist: 175px;
   left: 11%;
   top: 72%;
-  width: 56px;
-  height: 56px;
+  width: 58px;
+  height: 58px;
 }
 
 .fireworkPurple {
   --spark-color: #c8a3ff;
-  --burst-delay: 2.1s;
+  --burst-delay: 2.3s;
+  --launch-dist: 215px;
   left: 29%;
   top: 40%;
-  width: 62px;
-  height: 62px;
+  width: 64px;
+  height: 64px;
 }
 
 .fireworkGold {
   --spark-color: #ffdb9b;
   --burst-delay: 0s;
+  --launch-dist: 240px;
   left: 51%;
   top: 22%;
-  width: 82px;
-  height: 82px;
+  width: 84px;
+  height: 84px;
 }
 
 .fireworkBlue {
   --spark-color: #91caff;
-  --burst-delay: 1.4s;
+  --burst-delay: 1.6s;
+  --launch-dist: 218px;
   left: 73%;
   top: 38%;
-  width: 62px;
-  height: 62px;
+  width: 64px;
+  height: 64px;
 }
 
 .fireworkRose {
   --spark-color: #ffb99d;
-  --burst-delay: 2.9s;
+  --burst-delay: 3.1s;
+  --launch-dist: 180px;
   left: 90%;
   top: 68%;
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
 }
 
-@keyframes fireworkBurst {
-  0%, 6% {
+/* Phase 1 (0% -> 22%): Rocket launches from bottom -> burst apex */
+@keyframes fireworkRocketLaunch {
+  0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.35);
+    transform: translate3d(-50%, var(--launch-dist), 0) scaleY(1.1);
   }
-  16% {
+  4% {
+    opacity: 0.95;
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, 10px, 0) scaleY(0.85);
+  }
+  22% {
     opacity: 0.9;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate3d(-50%, 0px, 0) scaleY(0.25);
   }
-  42% {
-    opacity: 0.65;
-    transform: translate(-50%, -50%) scale(1.14);
-  }
-  66%, 100% {
+  24%, 100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.28);
+    transform: translate3d(-50%, 0px, 0) scaleY(0.05);
   }
 }
 
+/* Phase 2 (21% -> 31%): Flash pop at apex ("BOOM!") */
+@keyframes fireworkFlashPop {
+  0%, 20% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.1);
+  }
+  23% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.65);
+  }
+  29% {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scale(2.4);
+  }
+  34%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.6);
+  }
+}
+
+@keyframes fireworkCorePop {
+  0%, 20% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+  23% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  44% {
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  58%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+}
+
+/* Phase 3 (22% -> 72%): Radial burst rays explode outward & fade */
 @keyframes fireworkRayAnim {
-  0%, 8% {
+  0%, 21% {
     opacity: 0;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
       translateY(0)
-      scaleY(0.15);
+      scaleY(0.1);
   }
-  20% {
+  27% {
     opacity: 1;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
-      translateY(-5px)
-      scaleY(1);
+      translateY(-7px)
+      scaleY(1.08);
   }
-  48% {
-    opacity: 0.5;
+  52% {
+    opacity: 0.62;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
-      translateY(-16px)
-      scaleY(0.68);
+      translateY(-20px)
+      scaleY(0.74);
   }
-  68%, 100% {
+  74%, 100% {
     opacity: 0;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
-      translateY(-23px)
-      scaleY(0.2);
+      translateY(-29px)
+      scaleY(0.18);
   }
 }
 
+/* Phase 4 (23% -> 74%): Secondary sparks drift outward with gentle gravity */
 @keyframes fireworkSparkAnim {
-  0%, 10% {
+  0%, 22% {
     opacity: 0;
-    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.4);
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.35);
   }
-  24% {
-    opacity: 0.9;
-    transform: translate(-50%, -50%) translate3d(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45), 0) scale(1);
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5), 0) scale(1.1);
   }
-  62%, 100% {
+  70%, 100% {
     opacity: 0;
-    transform: translate(-50%, -50%) translate3d(var(--tx), var(--ty), 0) scale(0.3);
+    transform: translate(-50%, -50%) translate3d(var(--tx), calc(var(--ty) + 8px), 0) scale(0.25);
   }
 }
 
 @media (max-width: 1024px) {
   .firework {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
+    --launch-dist: 155px;
+  }
+  .fireworkRocket {
+    height: 32px;
   }
   .fireworkRay {
-    height: 14px;
+    height: 16px;
   }
 }
 
@@ -673,13 +784,16 @@
     left: 0;
     transform: none;
     width: 100%;
-    height: 78px;
-    bottom: calc(100% + 8px);
+    height: 82px;
+    bottom: calc(100% + 10px);
   }
   .firework {
-    width: 38px;
-    height: 38px;
-    opacity: 0.85;
+    width: 40px;
+    height: 40px;
+    --launch-dist: 105px;
+  }
+  .fireworkRocket {
+    height: 24px;
   }
   .fireworkRay {
     height: 13px;
@@ -691,36 +805,43 @@
   .fireworkPurple {
     left: 18%;
     top: 56%;
+    --launch-dist: 92px;
   }
   .fireworkGold {
     left: 50%;
     top: 28%;
+    --launch-dist: 112px;
   }
   .fireworkBlue {
     left: 82%;
     top: 54%;
+    --launch-dist: 94px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .firework,
+  .fireworkRocket,
+  .fireworkFlash,
+  .fireworkCore,
   .fireworkRay,
   .fireworkSpark {
     animation: none !important;
   }
-  .firework {
-    opacity: 0.45;
-    transform: translate(-50%, -50%) scale(0.95);
+  .fireworkRocket,
+  .fireworkFlash,
+  .fireworkSpark {
+    display: none !important;
+  }
+  .fireworkCore {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.8);
   }
   .fireworkRay {
-    opacity: 0.75;
+    opacity: 0.6;
     transform:
       translate(-50%, -100%)
       rotate(var(--angle))
       translateY(-8px)
       scaleY(0.82);
-  }
-  .fireworkSpark {
-    opacity: 0;
   }
 }

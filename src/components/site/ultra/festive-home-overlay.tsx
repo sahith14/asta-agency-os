@@ -75,6 +75,10 @@ const SPARK_OFFSETS: Array<{ x: string; y: string; delay: string }> = [
 function Firework({ className }: { className: string }) {
   return (
     <div className={`${styles.firework} ${className}`} aria-hidden="true">
+      {/* Rising rocket streak + glowing head (travels bottom -> top, vanishes at BOOM) */}
+      <span className={styles.fireworkRocket} />
+      {/* Brief white-gold apex flash on detonation */}
+      <span className={styles.fireworkFlash} />
       <span className={styles.fireworkCore} />
       {RAY_ANGLES.map((angle, index) => (
         <span
@@ -83,7 +87,7 @@ function Firework({ className }: { className: string }) {
           style={
             {
               '--angle': `${angle}deg`,
-              '--ray-delay': `${index * 0.018}s`,
+              '--ray-delay': `${index * 0.014}s`,
             } as CSSProperties
           }
         />
