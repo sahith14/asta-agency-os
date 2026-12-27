@@ -1,8 +1,8 @@
-# Render Blueprint — FREE Docker Web Service (no credit card required for free tier).
-# NOTE: Render's free tier uses an ephemeral disk (SQLite resets on redeploy unless
-# you upgrade to a persistent disk or switch to PostgreSQL later). On every fresh
-# boot, scripts/seed-production.mjs automatically keeps your 6 live portfolio
-# items and your single Founder account ready with ZERO fake accounts or demo data.
+# Render Blueprint — FREE Docker Web Service.
+# NOTE: Render's free tier uses an ephemeral disk (local SQLite and local uploads
+# reset on redeploy until Cloudflare R2 and Neon PostgreSQL env vars are configured).
+# On every fresh boot, scripts/seed-production.mjs keeps your 6 live portfolio items
+# and single Founder account ready with ZERO fake accounts or demo data.
 services:
   - type: web
     name: asta-agency-os
@@ -14,18 +14,39 @@ services:
         value: production
       - key: DATABASE_URL
         value: file:/app/db/custom.db
-      - key: ENABLE_TEST_ACCOUNTS
-        value: "false"
       - key: FOUNDER_NAME
         value: Founder
       - key: FOUNDER_EMAIL
         sync: false
       - key: FOUNDER_PASSWORD
         sync: false
+      - key: APP_URL
+        sync: false
       - key: APP_PUBLIC_URL
         sync: false
       - key: CRON_SECRET
         generateValue: true
+      - key: UPLOAD_SIGNING_SECRET
+        generateValue: true
+      # Transactional email (enquiries -> asta@astaportal.online)
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: ENQUIRY_NOTIFY_TO
+        value: asta@astaportal.online
+      # Cloudflare R2 direct object storage (Stage 2)
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      # WhatsApp Cloud API (optional)
       - key: WHATSAPP_ACCESS_TOKEN
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID
