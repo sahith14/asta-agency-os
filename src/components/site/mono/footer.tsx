@@ -25,10 +25,10 @@ const SOCIALS = [
 
 const NAV = [
   { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
+  { href: '/portfolio', label: 'Work' },
   { href: '/services', label: 'Services' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '/portfolio', label: 'Portfolio' },
+  { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ] as const
 

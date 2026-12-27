@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import localFont from 'next/font/local'
 import { Manrope } from 'next/font/google'
 import { MonoHeader } from '@/components/site/mono-header'
+import { MobileGlassDock } from '@/components/site/mobile-glass-dock'
 import { MonoFooter } from '@/components/site/mono/footer'
 import { ProjectConfigurator } from '@/components/site/configurator/configurator'
 import { site } from '@/lib/site-content'
@@ -66,6 +67,8 @@ export default function PublicSiteLayout({ children }: { children: React.ReactNo
       </main>
       {/* MONO-2: monochrome footer on every public page */}
       <MonoFooter />
+      {/* Mobile-only iPhone / Instagram Liquid Glass floating bottom dock */}
+      <MobileGlassDock />
       {/* Genuine enquiry experience — available from every public page.
           Wrapped in .site-mono so the drawer's semantic tokens (including
           --electric/--blush accents) resolve to the black-and-white system. */}

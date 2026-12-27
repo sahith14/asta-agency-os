@@ -26,10 +26,18 @@ import { site } from '@/lib/site-content'
 
 const MONO_NAV = [
   { href: '/', label: 'Home' },
+  { href: '/portfolio', label: 'Work' },
+  { href: '/services', label: 'Services' },
   { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+]
+
+const MOBILE_DRAWER_NAV = [
+  { href: '/', label: 'Home' },
+  { href: '/portfolio', label: 'Work' },
   { href: '/services', label: 'Services' },
   { href: '/pricing', label: 'Pricing' },
-  { href: '/portfolio', label: 'Work' },
+  { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ]
 
@@ -174,7 +182,7 @@ export function MonoHeader() {
             className="pointer-events-none absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-white/[0.06] blur-3xl"
           />
           <nav aria-label="Mobile" className="relative flex h-full flex-col justify-center px-8 pb-24">
-            {MONO_NAV.map((l, i) => (
+            {MOBILE_DRAWER_NAV.map((l, i) => (
               <Link
                 key={l.href}
                 href={l.href}
