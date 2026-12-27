@@ -267,6 +267,23 @@ export async function r2DeleteObject(cfg: R2Config, key: string): Promise<void> 
   await fetch(url.toString(), { method: 'DELETE', headers, signal: AbortSignal.timeout(10_000) }).catch(() => {})
 }
 
+export async function r2FetchObject(
+  cfg: R2Config,
+  key: string,
+  method: 'GET' | 'HEAD' = 'GET',
+  rangeHeader?: string | null,
+): Promise<Response> {
+  const url = buildObjectUrl(cfg, key)
+  const extra: Record<string, string> = {}
+  if (rangeHeader) extra.Range = rangeHeader
+  const headers = signedRequestHeaders(cfg, method, url, extra)
+  return fetch(url.toString(), {
+    method,
+    headers,
+    signal: AbortSignal.timeout(method === 'HEAD' ? 10_000 : 30_000),
+  })
+}
+
 // ── Public / Serving URL resolution ──────────────────────────────────────────
 
 export function resolveStorageUrl(bucket: StorageBucket, key: string, storage: 'r2' | 'local'): string {
