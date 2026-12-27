@@ -14,8 +14,8 @@ export const FESTIVE_CONFIG = {
   start: '2026-12-27T00:00',
   end: '2027-01-03T00:00',
   timeZone: 'Asia/Kolkata',
-  greetingTop: 'Merry Christmas',
-  greetingBottom: '& Happy New Year',
+  greetingTop: 'HAPPY NEW YEAR',
+  greetingBottom: '2027',
 } as const
 
 /** Format a Date into `YYYY-MM-DDTHH:mm` in the configured timezone. */

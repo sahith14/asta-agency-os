@@ -10,13 +10,14 @@
  * Automatically pauses when tab is hidden and honors prefers-reduced-motion.
  */
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { Great_Vibes } from 'next/font/google'
+import { Cormorant_Garamond } from 'next/font/google'
 import { FESTIVE_CONFIG } from '@/lib/seasonal'
 import styles from './festive-home-overlay.module.css'
 
-const greatVibes = Great_Vibes({
+const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
-  weight: ['400'],
+  weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
   display: 'swap',
 })
 
@@ -413,23 +414,16 @@ export function FestiveHomeOverlay() {
         <Firework className={styles.fireworkRose} />
       </div>
 
-      {/* G. Tasteful script greeting */}
-      <div className={styles.greeting}>
-        <div className={styles.greetingAccentRow}>
-          <svg width="20" height="14" viewBox="0 0 24 16" fill="none" className={styles.greetingSparkle}>
-            <path d="M 3 13 Q 11 1 20 10 L 18 13 Z" fill="#c1433a" />
-            <rect x="2" y="12" width="18" height="2.6" rx="1.3" fill="#f5efe2" />
-            <circle cx="21" cy="10.5" r="2" fill="#f5efe2" />
-          </svg>
-        </div>
-        <p className={`${styles.greetingScript} ${greatVibes.className}`}>
-          {FESTIVE_CONFIG.greetingTop}
-        </p>
+      {/* G. New Year 2027 champagne-gold serif greeting */}
+      <div className={`${styles.greeting} ${cormorant.className}`} data-testid="newyear-greeting">
         <div className={styles.greetingSubRow}>
           <span className={styles.greetingLine} />
-          <span className={styles.greetingNewYear}>{FESTIVE_CONFIG.greetingBottom}</span>
-          <span className={`${styles.greetingLine} ${styles.greetingLineRight}`} />
+          <span className={styles.greetingEyebrow}>{FESTIVE_CONFIG.greetingTop}</span>
         </div>
+        <p className={styles.greetingYear}>
+          <span className={styles.greetingYearText}>{FESTIVE_CONFIG.greetingBottom}</span>
+        </p>
+        <span className={styles.yearFlare} aria-hidden="true" />
       </div>
     </div>
   )
