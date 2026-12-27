@@ -15,7 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Skeleton } from '@/components/ui/skeleton'
 import Link from 'next/link'
-import { Inbox, Loader2, Mail, Phone, Building2, Search, Trash2, FileText } from 'lucide-react'
+import { Inbox, Loader2, Mail, Phone, Building2, Search, Trash2, FileText, RefreshCw } from 'lucide-react'
 import { MessageDispatchButtons } from '@/components/message-dispatch-buttons'
 
 interface Enquiry {
@@ -26,13 +26,28 @@ interface Enquiry {
   phone: string | null
   companyName: string | null
   service: string
+  market: string | null
+  budget: string | null
+  timeline: string | null
   message: string
   contactMethod: string
   status: string
   notes: string | null
+  emailStatus: string
+  emailError: string | null
+  emailSentAt: string | null
+  emailAttempts: number
+  emailLastAttemptAt: string | null
   lastContactedAt: string | null
   nextFollowUpAt: string | null
   createdAt: string
+}
+
+const EMAIL_STATUS_BADGE: Record<string, string> = {
+  SENT: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25',
+  FAILED: 'bg-rose-500/15 text-rose-300 border-rose-500/25',
+  NOT_CONFIGURED: 'bg-amber-500/15 text-amber-300 border-amber-500/25',
+  PENDING: 'bg-[#181818] text-[#A3A3A3] border-[#292929]',
 }
 
 const STATUSES = ['NEW', 'IN_PROGRESS', 'FOLLOW_UP', 'QUALIFIED', 'CONVERTED', 'CLOSED'] as const
@@ -51,6 +66,7 @@ export default function EnquiriesPage() {
   const { toast } = useToast()
   const roles = me?.roles?.length ? me.roles : (me ? [me.role] : [])
   const canDelete = roles.some(r => ['OWNER', 'AGENCY_ADMIN'].includes(r))
+  const canRetryEmail = roles.some(r => ['OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER'].includes(r))
 
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null)
   const [counts, setCounts] = useState<Record<string, number>>({})
@@ -60,6 +76,7 @@ export default function EnquiriesPage() {
   const [selected, setSelected] = useState<Enquiry | null>(null)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [retryingEmail, setRetryingEmail] = useState(false)
 
   const load = useCallback(() => {
     const params = new URLSearchParams({ pageSize: '100' })
@@ -116,6 +133,31 @@ export default function EnquiriesPage() {
       toast({ title: 'Delete failed', description: err instanceof Error ? err.message : 'Error', variant: 'destructive' })
     } finally {
       setDeleting(false)
+    }
+  }
+
+  async function onRetryEmail(enq: Enquiry) {
+    setRetryingEmail(true)
+    try {
+      const res = await api<{ ok: boolean; status: string; error: string | null; enquiry: Enquiry }>(
+        `/api/enquiries/${enq.id}/retry-email`,
+        { method: 'POST' },
+      )
+      if (res.enquiry) setSelected(res.enquiry)
+      load()
+      if (res.ok) {
+        toast({ title: 'Email delivered', description: `${enq.reference} sent to asta@astaportal.online.` })
+      } else {
+        toast({
+          title: res.status === 'NOT_CONFIGURED' ? 'Email provider not configured' : 'Email delivery failed',
+          description: res.error ?? 'Check provider configuration and try again.',
+          variant: 'destructive',
+        })
+      }
+    } catch (err) {
+      toast({ title: 'Retry failed', description: err instanceof Error ? err.message : 'Error', variant: 'destructive' })
+    } finally {
+      setRetryingEmail(false)
     }
   }
 
@@ -200,6 +242,9 @@ export default function EnquiriesPage() {
                       <span>{enq.name}</span>
                       <span className="text-xs font-mono font-normal text-muted-foreground">{enq.reference}</span>
                       <Badge className={STATUS_BADGE[enq.status] ?? ''} variant="secondary">{enq.status.replaceAll('_', ' ')}</Badge>
+                      <Badge className={EMAIL_STATUS_BADGE[enq.emailStatus] ?? EMAIL_STATUS_BADGE.PENDING} variant="outline">
+                        Email: {enq.emailStatus.replaceAll('_', ' ')}
+                      </Badge>
                     </CardTitle>
                     <p className="text-xs text-muted-foreground mt-1">{enq.service} · Received {fmtDateTime(enq.createdAt)}</p>
                   </div>
@@ -227,6 +272,42 @@ export default function EnquiriesPage() {
                 <DialogDescription>{selected.service} · Preferred contact: {selected.contactMethod.replaceAll('_', ' ')}</DialogDescription>
               </DialogHeader>
               <div className="rounded-md border bg-muted/30 p-3 text-sm whitespace-pre-wrap">{selected.message}</div>
+              {(selected.market || selected.budget || selected.timeline) && (
+                <div className="grid grid-cols-1 gap-2 rounded-md border border-[#292929] bg-[#111111] p-3 text-xs sm:grid-cols-3">
+                  <div>
+                    <span className="text-[#737373] block uppercase tracking-wide text-[10px]">Market</span>
+                    <span className="text-white">{selected.market === 'IN' ? 'India (INR)' : selected.market === 'GB' ? 'United Kingdom (GBP)' : '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#737373] block uppercase tracking-wide text-[10px]">Budget</span>
+                    <span className="text-white">{selected.budget || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[#737373] block uppercase tracking-wide text-[10px]">Timeline</span>
+                    <span className="text-white">{selected.timeline || '—'}</span>
+                  </div>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#292929] bg-[#111111] p-3 text-xs">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[#A3A3A3] font-medium">Email notification</span>
+                    <Badge className={EMAIL_STATUS_BADGE[selected.emailStatus] ?? EMAIL_STATUS_BADGE.PENDING} variant="outline">
+                      {selected.emailStatus.replaceAll('_', ' ')}
+                    </Badge>
+                    <span className="text-[#737373]">Attempts: {selected.emailAttempts}</span>
+                  </div>
+                  {selected.emailSentAt && <p className="text-[#737373]">Delivered: {fmtDateTime(selected.emailSentAt)}</p>}
+                  {selected.emailLastAttemptAt && !selected.emailSentAt && <p className="text-[#737373]">Last attempt: {fmtDateTime(selected.emailLastAttemptAt)}</p>}
+                  {selected.emailError && <p className="text-amber-300 break-words">{selected.emailError}</p>}
+                </div>
+                {canRetryEmail && selected.emailStatus !== 'SENT' && (
+                  <Button type="button" size="sm" variant="outline" disabled={retryingEmail} onClick={() => onRetryEmail(selected)}>
+                    {retryingEmail ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5 mr-1" />}
+                    Retry Email
+                  </Button>
+                )}
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
                   {selected.email && <a className="underline hover:text-foreground" href={`mailto:${selected.email}`}>{selected.email}</a>}

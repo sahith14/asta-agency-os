@@ -6,6 +6,7 @@ import { audit, json, jsonError, makeReference, notify, requireStaff } from '@/l
 import { getPagination } from '@/lib/rbac'
 import { rateLimitAll, rateLimit } from '@/lib/rate-limit'
 import { site } from '@/lib/site-content'
+import { deliverEnquiryEmail } from '@/lib/enquiry-email'
 
 const ENQUIRY_MANAGERS = [
   'OWNER', 'AGENCY_ADMIN', 'OPERATIONS_MANAGER',
@@ -82,6 +83,9 @@ const enquirySchema = z
     phone: z.string().trim().min(5).max(40).optional(),
     companyName: z.string().trim().max(160).optional(),
     service: z.string().refine(v => SERVICE_VALUES.includes(v), 'Choose a service from the list'),
+    market: z.enum(['IN', 'GB']).optional(),
+    budget: z.string().trim().max(120).optional(),
+    timeline: z.string().trim().max(120).optional(),
     message: z.string().trim().min(20, 'Please describe your project (at least 20 characters)').max(4000),
     contactMethod: z.enum(['EMAIL', 'PHONE', 'NO_PREFERENCE']).default('NO_PREFERENCE'),
     consent: z.literal(true, { error: 'We need your consent to store this enquiry' }),
@@ -142,6 +146,20 @@ export async function POST(req: NextRequest) {
     return jsonError('Your message contains too many links. Please summarise and send fewer references.', 400)
   }
 
+  // 5) Duplicate-submission guard (same service + contact + message within 2 minutes)
+  const dupWindow = new Date(Date.now() - 2 * 60 * 1000)
+  const dupWhere = data.email
+    ? { email: data.email, service: data.service, message: data.message, createdAt: { gte: dupWindow } }
+    : data.phone
+      ? { phone: data.phone, service: data.service, message: data.message, createdAt: { gte: dupWindow } }
+      : null
+  if (dupWhere) {
+    const existing = await db.siteEnquiry.findFirst({ where: dupWhere, select: { reference: true, emailStatus: true } })
+    if (existing) {
+      return json({ ok: true, reference: existing.reference, duplicate: true }, 200)
+    }
+  }
+
   const reference = makeReference('ENQ')
   const enquiry = await db.siteEnquiry.create({
     data: {
@@ -151,8 +169,12 @@ export async function POST(req: NextRequest) {
       phone: data.phone ?? null,
       companyName: data.companyName ?? null,
       service: data.service,
+      market: data.market ?? null,
+      budget: data.budget || null,
+      timeline: data.timeline || null,
       message: data.message,
       contactMethod: data.contactMethod,
+      emailStatus: 'PENDING',
       ipHash,
       userAgent: (req.headers.get('user-agent') ?? '').slice(0, 300) || null,
     },
@@ -178,5 +200,15 @@ export async function POST(req: NextRequest) {
     )
   )
 
-  return json({ ok: true, reference }, 201)
+  // Deliver email notification server-side — failure never drops or blocks the saved enquiry.
+  let emailStatus: 'SENT' | 'FAILED' | 'NOT_CONFIGURED' = 'FAILED'
+  try {
+    const outcome = await deliverEnquiryEmail(enquiry.id, null)
+    emailStatus = outcome.status
+  } catch (err) {
+    console.error('[enquiries] email delivery error:', err instanceof Error ? err.message : 'unknown')
+  }
+
+  // Do NOT expose internal email provider errors or credentials to public visitors.
+  return json({ ok: true, reference, emailStatus }, 201)
 }

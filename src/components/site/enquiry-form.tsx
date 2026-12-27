@@ -34,7 +34,7 @@ export function EnquiryForm() {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   const [contactMethod, setContactMethod] = useState<'EMAIL' | 'PHONE' | 'NO_PREFERENCE'>('NO_PREFERENCE')
   const [consent, setConsent] = useState(false)
-  const [form, setForm] = useState({ name: '', email: '', phone: '', companyName: '', message: '' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', companyName: '', budget: '', timeline: '', message: '' })
 
   const { market, setMarket } = useMarket()
   const [catalog, setCatalog] = useState<PricingCatalog>(DEFAULT_PRICING_CATALOG)
@@ -104,6 +104,9 @@ export function EnquiryForm() {
           phone: form.phone.trim() || undefined,
           companyName: form.companyName.trim() || undefined,
           service,
+          market,
+          budget: form.budget.trim() || undefined,
+          timeline: form.timeline.trim() || undefined,
           message: messageWithContext,
           contactMethod,
           consent: true,
@@ -137,18 +140,20 @@ export function EnquiryForm() {
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 ring-1 ring-inset ring-primary/25">
           <CheckCircle2 className="h-6 w-6 text-primary" aria-hidden="true" />
         </span>
-        <h2 className="mt-5 text-xl font-bold">Thank you — your enquiry has been saved.</h2>
+        <h2 className="mt-5 text-xl font-bold">Thank you for contacting ASTA.</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Thank you for contacting ASTA. Your enquiry has been received. Our team will review your project and get back to you.
+        </p>
         {reference && (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground">
             Your reference is <span className="font-mono font-semibold text-foreground">{reference}</span>. Keep it handy if you contact us about this enquiry.
           </p>
         )}
-        <p className="mt-3 text-sm text-muted-foreground">{site.contact.successNote}</p>
         <Button
           variant="outline"
           className="mt-6"
           onClick={() => {
-            setForm({ name: '', email: '', phone: '', companyName: '', message: '' })
+            setForm({ name: '', email: '', phone: '', companyName: '', budget: '', timeline: '', message: '' })
             setService('')
             setContactMethod('NO_PREFERENCE')
             setConsent(false)
@@ -225,6 +230,29 @@ export function EnquiryForm() {
         {fieldErrors.service && <p className="text-xs text-destructive">{fieldErrors.service}</p>}
       </div>
 
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="ef-budget">Project budget <span className="text-muted-foreground">(optional)</span></Label>
+          <Input
+            id="ef-budget"
+            value={form.budget}
+            onChange={e => set('budget', e.target.value)}
+            maxLength={120}
+            placeholder={market === 'IN' ? 'e.g. ₹40,000 – ₹75,000' : 'e.g. £700 – £1,500'}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="ef-timeline">Project timeline <span className="text-muted-foreground">(optional)</span></Label>
+          <Input
+            id="ef-timeline"
+            value={form.timeline}
+            onChange={e => set('timeline', e.target.value)}
+            maxLength={120}
+            placeholder="e.g. Within 2–4 weeks"
+          />
+        </div>
+      </div>
+
       <div className="mt-5 space-y-1.5">
         <Label htmlFor="ef-message">Project description *</Label>
         <Textarea
@@ -275,7 +303,7 @@ export function EnquiryForm() {
         {status === 'submitting' ? 'Sending…' : 'Send enquiry'}
       </Button>
       <p className="mt-3 text-xs text-muted-foreground">
-        This form does not send automated emails. Your enquiry is stored securely and reviewed by our team.
+        Your enquiry is stored securely and reviewed by our team.
       </p>
     </form>
   )

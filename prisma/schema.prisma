@@ -193,6 +193,9 @@ model SiteEnquiry {
   phone              String?
   companyName        String?
   service            String
+  market             String? // IN | GB
+  budget             String?
+  timeline           String?
   message            String
   contactMethod      String    @default("NO_PREFERENCE") // EMAIL | PHONE | NO_PREFERENCE
   status             String    @default("NEW") // NEW | IN_PROGRESS | FOLLOW_UP | QUALIFIED | CONVERTED | CLOSED
@@ -201,6 +204,12 @@ model SiteEnquiry {
   notes              String?
   lastContactedAt    DateTime?
   nextFollowUpAt     DateTime?
+  emailStatus        String    @default("PENDING") // PENDING | SENT | FAILED | NOT_CONFIGURED
+  emailError         String?
+  emailSentAt        DateTime?
+  emailAttempts      Int       @default(0)
+  emailLastAttemptAt DateTime?
+  emailMessageId     String?
   ipHash             String? // sha256 of client IP — abuse tracking only, never raw IP
   userAgent          String?
   createdAt          DateTime  @default(now())
