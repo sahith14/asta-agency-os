@@ -10,6 +10,7 @@ interface MarketState {
   suggestedMarket: MarketCode | null
   dismissedSuggestion: boolean
   setMarket: (market: MarketCode) => void
+  applyDefaultMarket: (defaultMarket: MarketCode) => void
   detectSuggestion: () => void
   dismissSuggestion: () => void
 }
@@ -22,6 +23,10 @@ export const useMarket = create<MarketState>()(
       suggestedMarket: null,
       dismissedSuggestion: false,
       setMarket: (market) => set({ market, hasManualChoice: true, dismissedSuggestion: true }),
+      applyDefaultMarket: (defaultMarket) => {
+        if (get().hasManualChoice) return
+        if (get().market !== defaultMarket) set({ market: defaultMarket })
+      },
       detectSuggestion: () => {
         if (get().hasManualChoice || get().dismissedSuggestion) return
         if (typeof Intl === 'undefined') return

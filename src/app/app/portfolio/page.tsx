@@ -192,17 +192,19 @@ export default function PortfolioManagerPage() {
         ...form,
         title: form.title.trim(),
         summary: form.summary.trim(),
-        description: form.description.trim() || undefined,
-        thumbnailUrl: form.thumbnailUrl.trim() || undefined,
-        mediaUrl: form.mediaUrl.trim() || undefined,
-        projectUrl: form.projectUrl.trim() || undefined,
+        description: form.description.trim() || (editingId ? null : undefined),
+        thumbnailUrl: form.thumbnailUrl.trim() || (editingId ? null : undefined),
+        mediaUrl: form.mediaUrl.trim() || (editingId ? null : undefined),
+        projectUrl: form.projectUrl.trim() || (editingId ? null : undefined),
       }
       if (editingId) {
-        await api(`/api/portfolio/${editingId}`, { method: 'PATCH', body })
-        toast({ title: 'Portfolio item updated', description: form.title })
+        const res = await api<{ item: PortfolioItem }>(`/api/portfolio/${editingId}`, { method: 'PATCH', body })
+        setItems(prev => prev ? prev.map(i => (i.id === editingId ? res.item : i)) : [res.item])
+        toast({ title: 'Portfolio item updated', description: res.item.title })
       } else {
-        await api('/api/portfolio', { method: 'POST', body })
-        toast({ title: 'Portfolio item created', description: form.title })
+        const res = await api<{ item: PortfolioItem }>('/api/portfolio', { method: 'POST', body })
+        setItems(prev => prev ? [res.item, ...prev] : [res.item])
+        toast({ title: 'Portfolio item created', description: res.item.title })
       }
       setDialogOpen(false)
       await load()

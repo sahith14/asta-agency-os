@@ -97,13 +97,23 @@ const LIVE_PORTFOLIO_ITEMS = [
 ]
 
 async function main() {
-  // 1. Seed the 6 live published portfolio items ONLY when portfolio is empty
+  // 1. Seed the 6 initial portfolio items ONCE on a brand-new database only.
+  //    Using `initialSeedCompleted` ensures that if the Founder later deletes
+  //    all portfolio items on a persistent DB, restarting never brings them back.
+  const seedMarker = await db.appSetting.findUnique({ where: { key: 'initialSeedCompleted' } })
   const existingPortfolio = await db.portfolioItem.count()
-  if (existingPortfolio === 0) {
+  if (!seedMarker && existingPortfolio === 0) {
     await db.portfolioItem.createMany({ data: LIVE_PORTFOLIO_ITEMS })
     console.log(`[seed-production] Seeded ${LIVE_PORTFOLIO_ITEMS.length} live portfolio items.`)
   } else {
-    console.log(`[seed-production] Portfolio already has ${existingPortfolio} items — skipped.`)
+    console.log(`[seed-production] Initial seed already applied (${existingPortfolio} portfolio items) — skipped.`)
+  }
+  if (!seedMarker) {
+    await db.appSetting.upsert({
+      where: { key: 'initialSeedCompleted' },
+      create: { key: 'initialSeedCompleted', value: 'true' },
+      update: { value: 'true' },
+    })
   }
 
   // 2. Create ONLY the single real Founder account when env vars are supplied and no OWNER exists

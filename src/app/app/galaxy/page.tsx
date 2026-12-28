@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, FormEvent } from 'react'
-import { api, fmtDateTime, uploadFile } from '@/lib/client'
+import { api, fmtDateTime, uploadFileDirect } from '@/lib/client'
 import { useToast } from '@/hooks/use-toast'
 import { VoiceStage, type VoiceParticipant } from '@/components/galaxy/voice-stage'
 import { Button } from '@/components/ui/button'
@@ -336,13 +336,7 @@ export default function GalaxyPage() {
     setUploading(true)
     setUploadPct(0)
     try {
-      const res = await uploadFile(
-        '/api/galaxy/upload',
-        file,
-        pct => setUploadPct(pct),
-        5 * 60 * 1000,
-        { channelId: activeChannelId },
-      )
+      const res = await uploadFileDirect('galaxy', file, pct => setUploadPct(pct))
       setAttachUrl(res.url)
       setAttachName(res.originalName)
       setAttachSize(res.sizeBytes)

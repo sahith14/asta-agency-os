@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useToast } from '@/hooks/use-toast'
@@ -17,13 +18,19 @@ import { Settings, Loader2, AlertTriangle } from 'lucide-react'
 export default function SettingsPage() {
   const { toast } = useToast()
   const [settings, setSettings] = useState<Record<string, string> | null>(null)
+  const [defaultMarket, setDefaultMarket] = useState<'IN' | 'GB'>('GB')
   const [sla, setSla] = useState<SlaSettings | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [slaBusy, setSlaBusy] = useState(false)
 
   const load = () => {
-    api<{ settings: Record<string, string> }>('/api/settings').then(d => setSettings(d.settings)).catch(e => setError(e.message))
+    api<{ settings: Record<string, string> }>('/api/settings')
+      .then(d => {
+        setSettings(d.settings)
+        setDefaultMarket(d.settings.defaultMarket === 'IN' ? 'IN' : 'GB')
+      })
+      .catch(e => setError(e.message))
     api<{ settings: SlaSettings }>('/api/sla/settings').then(d => setSla(d.settings)).catch(() => {})
   }
   useEffect(() => { load() }, [])
@@ -31,22 +38,27 @@ export default function SettingsPage() {
   async function onSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
+    const rawName = String(fd.get('agencyName') ?? '').trim()
+    const rawEmail = String(fd.get('supportEmail') ?? '').trim()
+    const rawQc = String(fd.get('qc') ?? '')
     setBusy(true)
     try {
-      await api('/api/settings', {
+      const res = await api<{ settings: Record<string, string> }>('/api/settings', {
         method: 'PUT',
         body: {
-          agencyName: String(fd.get('agencyName')) || undefined,
-          supportEmail: String(fd.get('supportEmail')) || undefined,
-          internalQcChecklist: String(fd.get('qc')) || undefined,
+          ...(rawName ? { agencyName: rawName } : {}),
+          supportEmail: rawEmail || null,
+          defaultMarket,
+          internalQcChecklist: rawQc.trim() ? rawQc : null,
         },
       })
-      setBusy(false)
-      load()
+      setSettings(res.settings)
+      setDefaultMarket(res.settings.defaultMarket === 'IN' ? 'IN' : 'GB')
       toast({ title: 'Settings saved' })
     } catch (err) {
-      setBusy(false)
       toast({ title: 'Failed', description: err instanceof Error ? err.message : 'Error', variant: 'destructive' })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -78,7 +90,18 @@ export default function SettingsPage() {
           <CardContent>
             <form onSubmit={onSave} className="space-y-4 max-w-xl">
               <div className="space-y-1.5"><Label htmlFor="s-name">Agency name</Label><Input id="s-name" name="agencyName" defaultValue={settings.agencyName ?? ''} maxLength={120} /></div>
-              <div className="space-y-1.5"><Label htmlFor="s-email">Support email</Label><Input id="s-email" name="supportEmail" type="email" defaultValue={settings.supportEmail ?? ''} /></div>
+              <div className="space-y-1.5"><Label htmlFor="s-email">Public support email</Label><Input id="s-email" name="supportEmail" type="email" defaultValue={settings.supportEmail ?? ''} placeholder="asta@astaportal.online" /></div>
+              <div className="space-y-1.5">
+                <Label htmlFor="s-market">Default public pricing market (for new visitors)</Label>
+                <Select value={defaultMarket} onValueChange={v => setDefaultMarket(v === 'IN' ? 'IN' : 'GB')}>
+                  <SelectTrigger id="s-market"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="GB">United Kingdom · GBP (£)</SelectItem>
+                    <SelectItem value="IN">India · INR (₹)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">Visitors who manually choose India or UK keep their own preference locally.</p>
+              </div>
               <div className="space-y-1.5"><Label htmlFor="s-qc">Internal QC checklist (one item per line)</Label>
                 <Textarea id="s-qc" name="qc" rows={6} defaultValue={settings.internalQcChecklist ?? ''} /></div>
               <Button type="submit" disabled={busy}>{busy && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}Save settings</Button>

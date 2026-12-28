@@ -69,3 +69,5 @@ prisma/*.db-wal
 prisma/*.db-shm
 public/uploads/versions/
 
+
+.env.local

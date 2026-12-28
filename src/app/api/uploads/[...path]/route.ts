@@ -3,6 +3,7 @@ import fs from 'fs'
 import path from 'path'
 import { Readable } from 'stream'
 import { getAuthUser } from '@/lib/auth'
+import { getR2Config, r2FetchObject } from '@/lib/storage'
 import { isSafeUploadSegment } from '@/lib/upload-security'
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -71,11 +72,11 @@ async function resolveUpload(req: NextRequest, ctx: { params: Promise<{ path: st
   }
 
   const bucket = segments[0]
-  if (bucket !== 'portfolio' && bucket !== 'versions' && bucket !== 'galaxy') {
+  if (bucket !== 'portfolio' && bucket !== 'versions' && bucket !== 'galaxy' && bucket !== 'media') {
     return { error: NextResponse.json({ error: 'Not found' }, { status: 404 }) }
   }
 
-  if (bucket === 'versions' || bucket === 'galaxy') {
+  if (bucket === 'versions' || bucket === 'galaxy' || bucket === 'media') {
     const user = await getAuthUser(req)
     if (!user) return { error: NextResponse.json({ error: 'Authentication required' }, { status: 401 }) }
     if (user.userType !== 'EMPLOYEE') {
@@ -90,6 +91,25 @@ async function resolveUpload(req: NextRequest, ctx: { params: Promise<{ path: st
   }
 
   if (!fs.existsSync(candidatePath)) {
+    // Fallback to private/managed Cloudflare R2 object storage when configured.
+    const r2 = getR2Config()
+    if (r2) {
+      const relParts = segments.slice(1)
+      const ext = path.extname(relParts[relParts.length - 1] ?? '').toLowerCase()
+      const mime = MIME_BY_EXT[ext]
+      if (!mime) {
+        return { error: NextResponse.json({ error: 'Unsupported file type' }, { status: 415 }) }
+      }
+      return {
+        source: 'r2' as const,
+        r2,
+        key: `${bucket}/${relParts.join('/')}`,
+        bucket,
+        ext,
+        mime,
+        filename: relParts[relParts.length - 1] ?? 'file',
+      }
+    }
     return { error: NextResponse.json({ error: 'File not found' }, { status: 404 }) }
   }
 
@@ -111,7 +131,31 @@ async function resolveUpload(req: NextRequest, ctx: { params: Promise<{ path: st
     return { error: NextResponse.json({ error: 'Unsupported file type' }, { status: 415 }) }
   }
 
-  return { bucket, filePath: realFile, fileSize: stat.size, ext, mime }
+  return { source: 'local' as const, bucket, filePath: realFile, fileSize: stat.size, ext, mime }
+}
+
+function buildR2ProxyHeaders(
+  upstream: Response,
+  bucket: string,
+  ext: string,
+  mime: string,
+  filename: string,
+  isMedia: boolean,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': mime,
+    'Accept-Ranges': isMedia ? 'bytes' : 'none',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': bucket === 'portfolio' ? 'public, max-age=86400' : 'private, no-store',
+  }
+  const len = upstream.headers.get('content-length')
+  if (len) headers['Content-Length'] = len
+  const range = upstream.headers.get('content-range')
+  if (range) headers['Content-Range'] = range
+  if (bucket === 'galaxy' && !INLINE_EXTS.has(ext)) {
+    headers['Content-Disposition'] = `attachment; filename="${filename.replace(/[\r\n"]/g, '_')}"`
+  }
+  return headers
 }
 
 const MAX_RANGE_CHUNK = 4 * 1024 * 1024 // 4 MB max per 206 chunk keeps RAM bounded while emitting Content-Length
@@ -127,8 +171,37 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ path: strin
   const resolved = await resolveUpload(req, ctx)
   if ('error' in resolved) return resolved.error
 
+  const isMedia = resolved.mime.startsWith('video/') || resolved.mime.startsWith('audio/')
+
+  if (resolved.source === 'r2') {
+    const rangeHeader = isMedia ? req.headers.get('range') : null
+    let upstream: Response
+    try {
+      upstream = await r2FetchObject(resolved.r2, resolved.key, 'GET', rangeHeader)
+    } catch {
+      return NextResponse.json({ error: 'Storage temporarily unavailable' }, { status: 502 })
+    }
+    if (upstream.status === 404) return NextResponse.json({ error: 'File not found' }, { status: 404 })
+    if (upstream.status === 416) {
+      return new NextResponse(null, {
+        status: 416,
+        headers: {
+          'Content-Range': upstream.headers.get('content-range') ?? 'bytes */*',
+          'Accept-Ranges': 'bytes',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      })
+    }
+    if (!upstream.ok && upstream.status !== 206) {
+      return NextResponse.json({ error: 'Failed to retrieve file' }, { status: 502 })
+    }
+    return new NextResponse(upstream.body, {
+      status: upstream.status,
+      headers: buildR2ProxyHeaders(upstream, resolved.bucket, resolved.ext, resolved.mime, resolved.filename, isMedia),
+    })
+  }
+
   const { bucket, filePath, fileSize, ext, mime } = resolved
-  const isMedia = mime.startsWith('video/') || mime.startsWith('audio/')
   const cacheControl = bucket === 'portfolio' ? 'public, max-age=86400' : 'private, no-store'
   const disposition = bucket === 'galaxy' && !INLINE_EXTS.has(ext)
     ? `attachment; filename="${path.basename(filePath)}"`
@@ -191,8 +264,23 @@ export async function HEAD(req: NextRequest, ctx: { params: Promise<{ path: stri
   const resolved = await resolveUpload(req, ctx)
   if ('error' in resolved) return resolved.error
 
+  const isMedia = resolved.mime.startsWith('video/') || resolved.mime.startsWith('audio/')
+  if (resolved.source === 'r2') {
+    let upstream: Response
+    try {
+      upstream = await r2FetchObject(resolved.r2, resolved.key, 'HEAD')
+    } catch {
+      return new Response(null, { status: 502 })
+    }
+    if (upstream.status === 404) return new Response(null, { status: 404 })
+    if (!upstream.ok) return new Response(null, { status: 502 })
+    return new Response(null, {
+      status: 200,
+      headers: buildR2ProxyHeaders(upstream, resolved.bucket, resolved.ext, resolved.mime, resolved.filename, isMedia),
+    })
+  }
+
   const { bucket, fileSize, mime } = resolved
-  const isMedia = mime.startsWith('video/') || mime.startsWith('audio/')
   return new Response(null, {
     status: 200,
     headers: {

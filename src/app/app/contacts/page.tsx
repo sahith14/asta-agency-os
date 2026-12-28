@@ -88,10 +88,10 @@ export default function ContactsPage() {
     try {
       await api(`/api/contacts/${editTarget.id}`, { method: 'PATCH', body: {
         name: editForm.name.trim(),
-        email: editForm.email.trim() || undefined,
-        phone: editForm.phone.trim() || undefined,
-        company: editForm.company.trim() || undefined,
-        jobTitle: editForm.jobTitle.trim() || undefined,
+        email: editForm.email.trim() || null,
+        phone: editForm.phone.trim() || null,
+        company: editForm.company.trim() || null,
+        jobTitle: editForm.jobTitle.trim() || null,
         clientId: editForm.clientId === 'none' ? null : editForm.clientId,
       } })
       toast({ title: 'Contact updated', description: editForm.name.trim() })

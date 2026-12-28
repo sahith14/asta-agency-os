@@ -37,8 +37,16 @@ const NAV = [
   { href: '/contact', label: 'Contact' },
 ] as const
 
-export function MonoFooter() {
+export function MonoFooter({
+  agencyName,
+  supportEmail,
+}: {
+  agencyName?: string
+  supportEmail?: string | null
+}) {
   const year = new Date().getFullYear()
+  const displayName = agencyName?.trim() || site.company.name
+  const displayEmail = supportEmail?.trim() || (!CONTACT_PLACEHOLDERS.email ? site.company.email : null)
 
   return (
     <footer className="relative mt-auto overflow-hidden border-t border-white/10 bg-black text-white">
@@ -47,7 +55,7 @@ export function MonoFooter() {
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-6 left-0 select-none whitespace-nowrap text-[clamp(4rem,16vw,15rem)] font-light leading-none tracking-[-0.03em] text-white/[0.05]"
       >
-        {site.company.name}
+        {displayName}
       </p>
 
       <div className="relative mx-auto max-w-7xl px-5 pb-28 pt-16 sm:px-8 lg:px-12 lg:pt-20">
@@ -64,7 +72,7 @@ export function MonoFooter() {
               <span
                 className={`${cinzel.className} inline-block origin-left scale-x-[1.1] text-[0.96rem] font-medium uppercase tracking-[0.12em] text-white`}
               >
-                {site.company.name}
+                {displayName}
               </span>
             </div>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">
@@ -107,10 +115,10 @@ export function MonoFooter() {
           <div>
             <h2 className="mono-label text-white/40">Contact</h2>
             <ul className="mt-5 space-y-2.5 text-sm text-white/60">
-              {!CONTACT_PLACEHOLDERS.email && (
+              {displayEmail && (
                 <li>
-                  <a href={`mailto:${site.company.email}`} className="transition-colors duration-300 hover:text-white">
-                    {site.company.email}
+                  <a href={`mailto:${displayEmail}`} className="transition-colors duration-300 hover:text-white">
+                    {displayEmail}
                   </a>
                 </li>
               )}
@@ -161,7 +169,7 @@ export function MonoFooter() {
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${s.label} — ${site.company.name}`}
+                  aria-label={`${s.label} — ${displayName}`}
                   title={`${s.label} — @astavisuals`}
                   className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/45 transition-colors duration-300 hover:border-white/40 hover:text-white"
                 >

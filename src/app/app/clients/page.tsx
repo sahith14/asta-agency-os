@@ -108,11 +108,11 @@ export default function ClientsPage() {
       await api(`/api/clients/${editing.id}`, { method: 'PATCH', body: {
         name: editForm.name.trim(),
         businessCategory: editForm.businessCategory,
-        contactName: editForm.contactName.trim() || undefined,
-        contactEmail: editForm.contactEmail.trim() || undefined,
-        contactPhone: editForm.contactPhone.trim() || undefined,
-        address: editForm.address.trim() || undefined,
-        notes: editForm.notes.trim() || undefined,
+        contactName: editForm.contactName.trim() || null,
+        contactEmail: editForm.contactEmail.trim() || null,
+        contactPhone: editForm.contactPhone.trim() || null,
+        address: editForm.address.trim() || null,
+        notes: editForm.notes.trim() || null,
         isActive: editForm.isActive === 'active',
       } })
       toast({ title: 'Client updated', description: editForm.name.trim() })

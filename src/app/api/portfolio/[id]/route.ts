@@ -1,27 +1,28 @@
 import { NextRequest } from 'next/server'
-import fs from 'fs'
-import path from 'path'
 import { db } from '@/lib/db'
 import { requireRole, audit, json, jsonError } from '@/lib/auth'
 import { parseBody } from '@/lib/rbac'
-import { portfolioSchema, portfolioUpdateSchema, probeEmbeddable, UPLOAD_DIR } from '@/lib/portfolio-schema'
+import { portfolioUpdateSchema, probeEmbeddable } from '@/lib/portfolio-schema'
 import { normalizeMediaUrl, normalizeProjectUrl } from '@/lib/embeds'
+import { deleteOwnedStorageAsset } from '@/lib/storage'
 
-/** Remove a locally-uploaded media/thumbnail file from disk (uploads we own). */
-function removeLocalUpload(url: string | null | undefined): void {
-  if (!url) return
-  const prefix = `/${UPLOAD_DIR.replace(/^public\//, '')}/` // /uploads/portfolio/
-  if (!url.startsWith(prefix)) return // external URL or sample image — never touch
-  const abs = path.join(process.cwd(), 'public', url.slice(1))
-  // Defend against path traversal: the resolved path must stay inside the upload dir
-  const dir = path.join(process.cwd(), 'public', prefix)
-  if (!abs.startsWith(dir)) return
-  try { fs.rmSync(abs, { force: true }) } catch { /* best-effort cleanup */ }
+/** Delete an owned portfolio asset only if no other PortfolioItem references it. */
+async function removeUnusedPortfolioAsset(url: string | null | undefined, excludeId: string): Promise<void> {
+  const trimmed = url?.trim()
+  if (!trimmed) return
+  const sharedCount = await db.portfolioItem.count({
+    where: {
+      id: { not: excludeId },
+      OR: [{ mediaUrl: trimmed }, { thumbnailUrl: trimmed }],
+    },
+  })
+  if (sharedCount > 0) return
+  await deleteOwnedStorageAsset('portfolio', trimmed)
 }
 
 const updateSchema = portfolioUpdateSchema
 
-/** Update a portfolio item (publish/feature toggles, edits). */
+/** Update a portfolio item (publish/feature toggles, edits, explicit null clears). */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireRole(req, ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
   if (error) return error
@@ -33,14 +34,26 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { data, error: vErr } = await parseBody(req, updateSchema)
   if (vErr) return vErr
 
-  // Re-probe embeddability when the project URL changes (explicit override wins).
-  const patch = { ...data }
-  if (typeof patch.mediaUrl === 'string' && patch.mediaUrl) patch.mediaUrl = normalizeMediaUrl(patch.mediaUrl)
-  if (typeof patch.projectUrl === 'string' && patch.projectUrl) patch.projectUrl = normalizeProjectUrl(patch.projectUrl)
-  if (typeof patch.projectUrl === 'string') {
+  // Distinguish omitted (preserve), null/empty (clear), and valid value (update).
+  const patch: Record<string, unknown> = { ...data }
+  for (const key of ['description', 'thumbnailUrl', 'mediaUrl', 'projectUrl'] as const) {
+    if (!(key in data)) continue
+    const val = data[key]
+    if (val === null || val === '') {
+      patch[key] = null
+    } else if (typeof val === 'string') {
+      if (key === 'mediaUrl') patch[key] = normalizeMediaUrl(val)
+      else if (key === 'projectUrl') patch[key] = normalizeProjectUrl(val)
+      else patch[key] = val
+    }
+  }
+
+  // Re-probe embeddability whenever projectUrl is explicitly changed.
+  if ('projectUrl' in patch) {
+    const nextProjectUrl = patch.projectUrl
     patch.embeddable =
-      patch.projectUrl && /^https?:\/\//i.test(patch.projectUrl)
-        ? await probeEmbeddable(patch.projectUrl)
+      typeof nextProjectUrl === 'string' && /^https?:\/\//i.test(nextProjectUrl)
+        ? await probeEmbeddable(nextProjectUrl)
         : false
   }
 
@@ -55,7 +68,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   return json({ item: updated })
 }
 
-/** Delete a portfolio item. */
+/** Delete a portfolio item and remove owned unshared media via central storage. */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireRole(req, ['OWNER', 'AGENCY_ADMIN', 'ACCOUNT_MANAGER', 'CLIENT_MANAGER', 'CREATIVE_DIRECTOR'])
   if (error) return error
@@ -65,10 +78,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (!item) return jsonError('Portfolio item not found', 404)
 
   await db.portfolioItem.delete({ where: { id } })
-  // Reclaim disk space: drop the uploaded video/thumbnail files we served for
-  // this item (best-effort — DB deletion already succeeded, files are replaceable).
-  removeLocalUpload(item.mediaUrl)
-  removeLocalUpload(item.thumbnailUrl)
+  await removeUnusedPortfolioAsset(item.mediaUrl, id)
+  await removeUnusedPortfolioAsset(item.thumbnailUrl, id)
   await audit(
     { userType: 'EMPLOYEE', userId: user.userId, name: user.name },
     'PORTFOLIO_DELETED',
