@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const isAssignedOnly = !anyGlobalReader(user.roles)
   const andConditions: Array<Record<string, unknown>> = []
   if (search) {
-    andConditions.push({ OR: [{ title: { contains: search } }, { reference: { contains: search } }] })
+    andConditions.push({ OR: [{ title: { contains: search, mode: 'insensitive' as const } }, { reference: { contains: search, mode: 'insensitive' as const } }] })
   }
   if (isAssignedOnly) {
     andConditions.push({

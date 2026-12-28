@@ -14,21 +14,32 @@ export async function GET(req: NextRequest) {
   const clientId = url.searchParams.get('clientId')
   const search = url.searchParams.get('q')?.trim()
 
-  const where = {
-    isArchived: false,
-    ...(serviceType === 'WEBSITE' || serviceType === 'VIDEO_PRODUCTION' ? { serviceType: serviceType as 'WEBSITE' | 'VIDEO_PRODUCTION' } : {}),
-    ...(status ? { status: status as 'DISCOVERY' | 'IN_PROGRESS' | 'REVIEW' | 'COMPLETED' | 'ON_HOLD' | 'CANCELLED' } : {}),
-    ...(clientId ? { clientId } : {}),
-    ...(search ? { OR: [{ name: { contains: search } }, { reference: { contains: search } }] } : {}),
-    // Assigned-only scoping for delivery roles
-    ...(anyGlobalReader(user.roles) ? {} : {
+  const andConditions: Array<Record<string, unknown>> = []
+  if (search) {
+    andConditions.push({
+      OR: [
+        { name: { contains: search, mode: 'insensitive' as const } },
+        { reference: { contains: search, mode: 'insensitive' as const } },
+      ],
+    })
+  }
+  if (!anyGlobalReader(user.roles)) {
+    // Assigned-only scoping for delivery roles (kept inside AND so it never overwrites search OR)
+    andConditions.push({
       OR: [
         { managerId: user.userId },
         { deliverables: { some: { OR: [{ editorId: user.userId }, { videographerId: user.userId }] } } },
         { shoots: { some: { assignments: { some: { employeeId: user.userId } } } } },
         { tasks: { some: { assigneeId: user.userId } } },
       ],
-    }),
+    })
+  }
+  const where = {
+    isArchived: false,
+    ...(serviceType === 'WEBSITE' || serviceType === 'VIDEO_PRODUCTION' ? { serviceType: serviceType as 'WEBSITE' | 'VIDEO_PRODUCTION' } : {}),
+    ...(status ? { status: status as 'DISCOVERY' | 'IN_PROGRESS' | 'REVIEW' | 'COMPLETED' | 'ON_HOLD' | 'CANCELLED' } : {}),
+    ...(clientId ? { clientId } : {}),
+    ...(andConditions.length ? { AND: andConditions } : {}),
   }
 
   // MONEY VISIBILITY — prices/budgets on project rows are the founder's eyes only.

@@ -21,9 +21,9 @@ export async function GET(req: NextRequest) {
   const where = {
     isActive: true,
     ...(search ? { OR: [
-      { name: { contains: search } },
-      { contactName: { contains: search } },
-      { contactEmail: { contains: search } },
+      { name: { contains: search, mode: 'insensitive' as const } },
+      { contactName: { contains: search, mode: 'insensitive' as const } },
+      { contactEmail: { contains: search, mode: 'insensitive' as const } },
     ] } : {}),
   }
   const [total, clients] = await Promise.all([

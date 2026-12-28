@@ -1,20 +1,10 @@
 # syntax=docker/dockerfile:1
 # ─────────────────────────────────────────────────────────────────────────────
-# AgencyOS production image — Next.js 16 standalone + Prisma + SQLite.
+# AgencyOS production image — Next.js 16 standalone + Prisma + Neon PostgreSQL.
 #
-# The SQLite database lives on a Docker VOLUME mounted at /app/db so data
-# survives restarts and redeploys. Secrets are NOT baked into the image;
-# they are supplied at runtime via environment variables.
-#
-# STATUS: prepared for the deployment target. Docker was not available in
-# the development sandbox, so this image has not been built locally — run a
-# throwaway smoke deploy on your chosen host first:
-#   docker build -t agencyos .
-#   docker run --rm -p 3000:3000 -v agencyos-data:/app/db agencyos
-#
-# Build & run (any container host — Fly.io, Railway, Render, or a VPS):
-#   fly launch && fly volumes create agencyos-data --size 3 && fly deploy
-#   railway init && railway volume add --mount-path /app/db && railway up
+# Database lives in managed Neon PostgreSQL (DATABASE_URL pooled runtime,
+# DIRECT_URL unpooled migrations). Uploaded media lives in Cloudflare R2.
+# Secrets are NEVER baked into the image — supplied at runtime via env vars.
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── 1. Install dependencies ─────────────────────────────────────────────────
@@ -29,9 +19,10 @@ FROM oven/bun:1 AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# A placeholder URL satisfies the build-time DATABASE_URL validation;
-# no real data is touched during build.
-ENV DATABASE_URL="file:/tmp/build-placeholder.db"
+# Safe non-secret placeholder URLs satisfy build-time Prisma & db.ts validation;
+# no real database is contacted during build.
+ENV DATABASE_URL="postgresql://placeholder:placeholder@localhost:5432/neondb?sslmode=require"
+ENV DIRECT_URL="postgresql://placeholder:placeholder@localhost:5432/neondb?sslmode=require"
 RUN bunx prisma generate
 RUN bun run build
 
@@ -41,15 +32,11 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-# SQLite on the persistent volume (override only if you mount elsewhere).
-ENV DATABASE_URL="file:/app/db/custom.db"
 
-RUN mkdir -p /app/db /app/public/uploads/portfolio /app/public/uploads/versions /app/public/uploads/galaxy
-VOLUME ["/app/db", "/app/public/uploads"]
+RUN mkdir -p /app/public/uploads/portfolio /app/public/uploads/versions /app/public/uploads/galaxy /app/public/uploads/media
 
-# Full node_modules first (gives the entrypoint the Prisma CLI for the
-# schema-apply step), then the standalone bundle on top — the standalone
-# subset is file-identical for shared packages, so the merge is safe.
+# Full node_modules first (gives the entrypoint the Prisma CLI for
+# `prisma migrate deploy`), then the standalone bundle on top.
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static

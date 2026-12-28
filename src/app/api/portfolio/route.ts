@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireRole, audit, json, jsonError } from '@/lib/auth'
 import { parseBody } from '@/lib/rbac'
 import { portfolioSchema, probeEmbeddable } from '@/lib/portfolio-schema'
+import { reindexPortfolioOrder } from '@/lib/portfolio-order'
 import { normalizeMediaUrl, normalizeProjectUrl } from '@/lib/embeds'
 
 /** Portfolio content management — staff only (portfolio.manage capability). */
@@ -34,8 +35,16 @@ export async function POST(req: NextRequest) {
     ? await probeEmbeddable(data.projectUrl)
     : false
 
-  const item = await db.portfolioItem.create({
-    data: { ...data, embeddable, createdById: user.userId },
+  const item = await db.$transaction(async tx => {
+    const existingCount = await tx.portfolioItem.count()
+    const requestedOrder = typeof data.sortOrder === 'number' && data.sortOrder > 0
+      ? data.sortOrder
+      : existingCount + 1
+    const created = await tx.portfolioItem.create({
+      data: { ...data, sortOrder: existingCount + 1, embeddable, createdById: user.userId },
+    })
+    await reindexPortfolioOrder(tx, { moveId: created.id, requestedPosition: requestedOrder })
+    return tx.portfolioItem.findUniqueOrThrow({ where: { id: created.id } })
   })
   await audit(
     { userType: 'EMPLOYEE', userId: user.userId, name: user.name },

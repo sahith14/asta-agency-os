@@ -25,13 +25,13 @@ export async function GET(req: NextRequest) {
   ]
 
   const clients = globalReader || user.roles.some(r => ['FINANCE_MANAGER', 'SUPPORT_FINANCE', 'ACCOUNTANT'].includes(r))
-    ? await db.client.findMany({ where: { isActive: true, OR: [{ name: { contains: q } }, { contactName: { contains: q } }] }, take: 5 })
+    ? await db.client.findMany({ where: { isActive: true, OR: [{ name: { contains: q, mode: 'insensitive' as const } }, { contactName: { contains: q, mode: 'insensitive' as const } }] }, take: 5 })
     : []
   for (const c of clients) results.push({ type: 'Client', id: c.id, title: c.name, subtitle: c.businessCategory, href: `/app/clients/${c.id}` })
 
   const projectWhere = {
     AND: [
-      { OR: [{ name: { contains: q } }, { reference: { contains: q } }] },
+      { OR: [{ name: { contains: q, mode: 'insensitive' as const } }, { reference: { contains: q, mode: 'insensitive' as const } }] },
       ...(globalReader ? [] : [{
         OR: [
           { managerId: user.userId },
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
 
   const deliverableWhere = {
     AND: [
-      { OR: [{ title: { contains: q } }, { reference: { contains: q } }] },
+      { OR: [{ title: { contains: q, mode: 'insensitive' as const } }, { reference: { contains: q, mode: 'insensitive' as const } }] },
       ...(globalReader ? [] : [{ OR: crewOr }]),
     ],
   }
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
 
   const tasks = await db.task.findMany({
     where: {
-      title: { contains: q },
+      title: { contains: q, mode: 'insensitive' as const },
       ...(globalReader ? {} : { OR: [{ assigneeId: user.userId }, { createdById: user.userId }] }),
     },
     take: 5,

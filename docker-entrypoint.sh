@@ -1,16 +1,16 @@
 #!/bin/sh
-# AgencyOS container entrypoint.
-# 1. Apply the Prisma schema to the SQLite database on the persistent volume.
-#    - Idempotent: no-op when the schema already matches.
-#    - Non-destructive on purpose: without --accept-data-loss Prisma REFUSES
-#      (and the container fails loudly) if a change would destroy data.
-# 2. Hand off to the Next.js standalone server.
+# AgencyOS container entrypoint (Neon PostgreSQL + Cloudflare R2).
+# 1. Apply reviewed Prisma migrations via DIRECT_URL (never destructive db push).
+#    - Idempotent: no-op when all migrations are already applied.
+# 2. Run idempotent bootstrap seed (initial portfolio + Founder only once;
+#    never overwrites existing Founder changes or deleted portfolio items).
+# 3. Hand off to the Next.js standalone server (runtime uses pooled DATABASE_URL).
 set -e
 
-echo "[entrypoint] Applying Prisma schema to $DATABASE_URL (non-destructive)..."
-bunx prisma db push --skip-generate
+echo "[entrypoint] Applying reviewed Prisma migrations (prisma migrate deploy)..."
+bunx prisma migrate deploy
 
-echo "[entrypoint] Running clean production seed (portfolio + single Founder only, idempotent)..."
+echo "[entrypoint] Running idempotent production bootstrap seed..."
 bun scripts/seed-production.mjs
 
 echo "[entrypoint] Starting AgencyOS on port ${PORT:-3000}..."
