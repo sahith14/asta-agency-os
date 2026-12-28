@@ -74,7 +74,14 @@ export function getR2Config(): R2Config | null {
   const override = process.env.R2_ENDPOINT_OVERRIDE?.trim()
   if (!accountId && !override) return null
   const endpoint = (override || `https://${accountId}.r2.cloudflarestorage.com`).replace(/\/+$/, '')
-  const publicBaseUrl = process.env.R2_PUBLIC_BASE_URL?.trim().replace(/\/+$/, '') || null
+  const rawPublicBase = process.env.R2_PUBLIC_BASE_URL?.trim().replace(/\/+$/, '') || null
+  // Guardrail: never treat the private S3 API endpoint (*.r2.cloudflarestorage.com)
+  // as a public browser URL — keep serving through /api/uploads/<bucket>/<file> proxy.
+  const isPrivateS3Endpoint = rawPublicBase ? /\.r2\.cloudflarestorage\.com(?:\/|$)/i.test(rawPublicBase) : false
+  if (isPrivateS3Endpoint) {
+    console.warn('[storage] Ignoring R2_PUBLIC_BASE_URL because it points to the private S3 API endpoint (*.r2.cloudflarestorage.com). Leave it empty for private buckets or set a public custom domain/r2.dev URL.')
+  }
+  const publicBaseUrl = rawPublicBase && !isPrivateS3Endpoint ? rawPublicBase : null
   return {
     accountId: accountId || 'custom',
     accessKeyId,
