@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Images, Plus, Pencil, Trash2, Loader2, Eye, EyeOff, Star, ImageIcon, Upload, Video, MonitorPlay, MonitorOff, X } from 'lucide-react'
+import { Images, Plus, Pencil, Trash2, Loader2, Eye, EyeOff, Star, ImageIcon, Upload, Video, MonitorPlay, MonitorOff, X, ArrowUp, ArrowDown } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { categoryLabel, PORTFOLIO_CATEGORIES } from '@/lib/site-content'
 
@@ -53,7 +53,7 @@ const SAMPLE_IMAGES = [
 
 const EMPTY_FORM = {
   title: '', category: 'WEBSITE', division: 'WEB' as 'WEB' | 'VIDEO', summary: '', description: '',
-  thumbnailUrl: '', mediaUrl: '', projectUrl: '', embeddable: true, featured: false, published: false, isDemo: false, sortOrder: 10,
+  thumbnailUrl: '', mediaUrl: '', projectUrl: '', embeddable: true, featured: false, published: false, isDemo: false, sortOrder: 1,
 }
 
 function fmtMB(bytes: number) {
@@ -111,7 +111,7 @@ export default function PortfolioManagerPage() {
     setUploadingThumb(false)
     setVideoProgress(0)
     setThumbProgress(0)
-    setForm({ ...EMPTY_FORM })
+    setForm({ ...EMPTY_FORM, sortOrder: (items?.length ?? 0) + 1 })
     setDialogOpen(true)
   }
 
@@ -227,6 +227,21 @@ export default function PortfolioManagerPage() {
     }
   }
 
+  async function moveOrder(item: PortfolioItem, delta: -1 | 1) {
+    if (!items) return
+    const nextPos = Math.max(1, Math.min(items.length, item.sortOrder + delta))
+    if (nextPos === item.sortOrder) return
+    setBusyId(item.id)
+    try {
+      await api(`/api/portfolio/${item.id}`, { method: 'PATCH', body: { sortOrder: nextPos } })
+      await load()
+    } catch (err) {
+      toast({ title: 'Reorder failed', description: err instanceof Error ? err.message : 'Unknown error', variant: 'destructive' })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function onDelete() {
     if (!deleteTarget) return
     setBusyId(deleteTarget.id)
@@ -265,11 +280,12 @@ export default function PortfolioManagerPage() {
 
       {items && items.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(item => (
+          {items.map((item, idx) => (
             <Card key={item.id} className="overflow-hidden">
               <div className="relative aspect-[16/10]">
                 <Thumb src={item.thumbnailUrl} alt={item.title} />
                 <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
+                  <Badge variant="secondary" className="font-mono">#{item.sortOrder || idx + 1}</Badge>
                   {item.published ? <Badge className="border-transparent bg-emerald-600 text-white">Published</Badge> : <Badge variant="secondary">Draft</Badge>}
                   {item.featured && <Badge className="border-transparent bg-amber-500 text-white"><Star className="mr-0.5 h-3 w-3" />Featured</Badge>}
                 </div>
@@ -295,6 +311,12 @@ export default function PortfolioManagerPage() {
                   </Button>
                   <Button size="sm" variant="ghost" disabled={busyId === item.id} onClick={() => toggle(item, { featured: !item.featured })} aria-label={item.featured ? 'Remove featured status' : 'Mark as featured'}>
                     <Star className={`h-3.5 w-3.5 ${item.featured ? 'fill-amber-400 text-amber-500' : ''}`} />
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={busyId === item.id || item.sortOrder <= 1} onClick={() => moveOrder(item, -1)} aria-label={`Move ${item.title} earlier`}>
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={busyId === item.id || item.sortOrder >= items.length} onClick={() => moveOrder(item, 1)} aria-label={`Move ${item.title} later`}>
+                    <ArrowDown className="h-3.5 w-3.5" />
                   </Button>
                   <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setDeleteTarget(item)} aria-label={`Delete ${item.title}`}>
                     <Trash2 className="h-3.5 w-3.5" />
@@ -342,8 +364,22 @@ export default function PortfolioManagerPage() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="pf-sort">Sort order</Label>
-                <Input id="pf-sort" type="number" min={0} max={9999} value={form.sortOrder} onChange={e => setForm(f => ({ ...f, sortOrder: Number(e.target.value) || 0 }))} />
+                <Label htmlFor="pf-sort">
+                  Sort order <span className="text-muted-foreground">(1–{Math.max(1, (items?.length ?? 0) + (editingId ? 0 : 1))})</span>
+                </Label>
+                <Input
+                  id="pf-sort"
+                  type="number"
+                  min={1}
+                  max={Math.max(1, (items?.length ?? 0) + (editingId ? 0 : 1))}
+                  value={form.sortOrder}
+                  onChange={e => {
+                    const max = Math.max(1, (items?.length ?? 0) + (editingId ? 0 : 1))
+                    const raw = Number.parseInt(e.target.value, 10)
+                    const next = Number.isFinite(raw) ? Math.max(1, Math.min(max, raw)) : max
+                    setForm(f => ({ ...f, sortOrder: next }))
+                  }}
+                />
               </div>
             </div>
             <div className="space-y-1.5">

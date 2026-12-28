@@ -1,8 +1,7 @@
-# Render Blueprint — FREE Docker Web Service.
-# NOTE: Render's free tier uses an ephemeral disk (local SQLite and local uploads
-# reset on redeploy until Cloudflare R2 and Neon PostgreSQL env vars are configured).
-# On every fresh boot, scripts/seed-production.mjs keeps your 6 live portfolio items
-# and single Founder account ready with ZERO fake accounts or demo data.
+# Render Blueprint — FREE Docker Web Service (Neon PostgreSQL + Cloudflare R2).
+# DATABASE_URL (Neon pooled) and DIRECT_URL (Neon direct unpooled) are supplied
+# externally via Render Environment Variables (never committed to source control).
+# R2_* variables enable persistent media storage across deploys.
 services:
   - type: web
     name: asta-agency-os
@@ -12,8 +11,11 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Neon PostgreSQL (supply externally in Render dashboard)
       - key: DATABASE_URL
-        value: file:/app/db/custom.db
+        sync: false
+      - key: DIRECT_URL
+        sync: false
       - key: FOUNDER_NAME
         value: Founder
       - key: FOUNDER_EMAIL

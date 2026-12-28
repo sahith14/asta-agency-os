@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   const where = {
     ...(includeInactive ? {} : { isActive: true }),
     ...(department ? { department } : {}),
-    ...(search ? { OR: [{ name: { contains: search } }, { email: { contains: search } }] } : {}),
+    ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' as const } }, { email: { contains: search, mode: 'insensitive' as const } }] } : {}),
   }
 
   const [total, employees] = await Promise.all([

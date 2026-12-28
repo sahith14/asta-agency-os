@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { requireRole, audit, json, jsonError } from '@/lib/auth'
 import { parseBody } from '@/lib/rbac'
 import { portfolioUpdateSchema, probeEmbeddable } from '@/lib/portfolio-schema'
+import { reindexPortfolioOrder } from '@/lib/portfolio-order'
 import { normalizeMediaUrl, normalizeProjectUrl } from '@/lib/embeds'
 import { deleteOwnedStorageAsset } from '@/lib/storage'
 
@@ -57,7 +58,18 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         : false
   }
 
-  const updated = await db.portfolioItem.update({ where: { id }, data: patch })
+  const requestedOrder = typeof data.sortOrder === 'number' ? data.sortOrder : undefined
+  if (requestedOrder !== undefined) delete patch.sortOrder
+
+  const updated = await db.$transaction(async tx => {
+    if (Object.keys(patch).length > 0) {
+      await tx.portfolioItem.update({ where: { id }, data: patch })
+    }
+    if (requestedOrder !== undefined) {
+      await reindexPortfolioOrder(tx, { moveId: id, requestedPosition: requestedOrder })
+    }
+    return tx.portfolioItem.findUniqueOrThrow({ where: { id } })
+  })
   await audit(
     { userType: 'EMPLOYEE', userId: user.userId, name: user.name },
     'PORTFOLIO_UPDATED',
@@ -77,7 +89,10 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const item = await db.portfolioItem.findUnique({ where: { id } })
   if (!item) return jsonError('Portfolio item not found', 404)
 
-  await db.portfolioItem.delete({ where: { id } })
+  await db.$transaction(async tx => {
+    await tx.portfolioItem.delete({ where: { id } })
+    await reindexPortfolioOrder(tx)
+  })
   await removeUnusedPortfolioAsset(item.mediaUrl, id)
   await removeUnusedPortfolioAsset(item.thumbnailUrl, id)
   await audit(

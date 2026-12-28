@@ -39,12 +39,12 @@ export async function GET(req: NextRequest) {
     ...(q
       ? {
           OR: [
-            { name: { contains: q } },
-            { email: { contains: q } },
-            { phone: { contains: q } },
-            { companyName: { contains: q } },
-            { reference: { contains: q } },
-            { service: { contains: q } },
+            { name: { contains: q, mode: 'insensitive' as const } },
+            { email: { contains: q, mode: 'insensitive' as const } },
+            { phone: { contains: q, mode: 'insensitive' as const } },
+            { companyName: { contains: q, mode: 'insensitive' as const } },
+            { reference: { contains: q, mode: 'insensitive' as const } },
+            { service: { contains: q, mode: 'insensitive' as const } },
           ],
         }
       : {}),

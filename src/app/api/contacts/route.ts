@@ -11,7 +11,11 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const q = url.searchParams.get('q')?.trim()
   const contacts = await db.contact.findMany({
-    where: q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }, { company: { contains: q } }] } : {},
+    where: q ? { OR: [
+      { name: { contains: q, mode: 'insensitive' as const } },
+      { email: { contains: q, mode: 'insensitive' as const } },
+      { company: { contains: q, mode: 'insensitive' as const } },
+    ] } : {},
     include: { client: { select: { id: true, name: true } } },
     orderBy: { name: 'asc' },
     take: 200,

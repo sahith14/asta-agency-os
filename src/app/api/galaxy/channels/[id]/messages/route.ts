@@ -22,7 +22,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
       channelId: id,
       deletedAt: null,
       ...(pinnedOnly ? { pinned: true } : {}),
-      ...(q ? { body: { contains: q } } : {}),
+      ...(q ? { body: { contains: q, mode: 'insensitive' as const } } : {}),
     },
     include: { reactions: { select: { emoji: true, employeeId: true } } },
     orderBy: { createdAt: 'asc' },

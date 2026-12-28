@@ -54,6 +54,7 @@ export async function ensureDefaultGalaxyServers(creatorId: string) {
   if (staff.length > 0) {
     await db.galaxyMember.createMany({
       data: staff.map(s => ({ serverId: hq.id, employeeId: s.id })),
+      skipDuplicates: true,
     })
   }
 
