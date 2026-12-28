@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { db } from '@/lib/db'
-import { publicFileExists } from '@/lib/site-media'
+import { resolvePublicPortfolioMedia } from '@/lib/site-media'
 import { categoryLabel } from '@/lib/site-content'
 import { toEmbed } from '@/lib/embeds'
 import { UltraHero } from '@/components/site/ultra/hero'
@@ -58,6 +58,8 @@ export default async function HomePage() {
     // social platform links (YouTube / Instagram / Vimeo) play via their
     // official embed player — stored as embed URLs on save, detected here
     const isVideo = !!w.mediaUrl && (/\.(mp4|webm|mov)(\?|$)/i.test(w.mediaUrl) || !!toEmbed(w.mediaUrl))
+    const resolvedThumb = resolvePublicPortfolioMedia(w.thumbnailUrl, 'image')
+    const resolvedMedia = resolvePublicPortfolioMedia(w.mediaUrl, 'media')
     return {
       id: w.id,
       title: w.title,
@@ -65,9 +67,9 @@ export default async function HomePage() {
       categoryLabel: categoryLabel(w.category),
       summary: w.summary,
       description: w.description,
-      thumbnailUrl: w.thumbnailUrl,
-      thumbOk: publicFileExists(w.thumbnailUrl),
-      mediaUrl: w.mediaUrl,
+      thumbnailUrl: resolvedThumb,
+      thumbOk: resolvedThumb !== null,
+      mediaUrl: resolvedMedia,
       isVideo,
       projectUrl: w.projectUrl,
       embeddable: w.embeddable,

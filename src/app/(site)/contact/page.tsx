@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
 import { Mail, Phone, MapPin, ClipboardList, Search, PenLine, Rocket } from 'lucide-react'
 import { EnquiryForm } from '@/components/site/enquiry-form'
+import { loadPublicSettings } from '@/lib/public-settings'
 import { site, CONTACT_PLACEHOLDERS } from '@/lib/site-content'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Contact',
@@ -22,7 +25,9 @@ const NEXT_STEPS = [
  * details render only when real; the privacy notice anchor (#privacy —
  * deep-linked from the footer) is preserved.
  */
-export default function ContactPage() {
+export default async function ContactPage() {
+  const publicSettings = await loadPublicSettings()
+  const displayEmail = publicSettings.supportEmail || (!CONTACT_PLACEHOLDERS.email ? site.company.email : null)
   return (
     <div className="site-mono relative bg-black text-white">
       {/* masthead */}
@@ -62,14 +67,14 @@ export default function ContactPage() {
               </h2>
               <div className="mt-5 overflow-hidden border border-white/10">
                 <ul className="divide-y divide-white/10">
-                  {CONTACT_PLACEHOLDERS.email ? null : (
+                  {displayEmail ? (
                     <li className="flex items-center gap-3 px-5 py-4">
                       <Mail className="h-4 w-4 shrink-0 text-white/50" aria-hidden="true" />
-                      <a href={`mailto:${site.company.email}`} className="text-sm text-white/85 transition-colors hover:text-white hover:underline">
-                        {site.company.email}
+                      <a href={`mailto:${displayEmail}`} className="text-sm text-white/85 transition-colors hover:text-white hover:underline">
+                        {displayEmail}
                       </a>
                     </li>
-                  )}
+                  ) : null}
                   {CONTACT_PLACEHOLDERS.phone ? null : (
                     <li className="flex items-center gap-3 px-5 py-4">
                       <Phone className="h-4 w-4 shrink-0 text-white/50" aria-hidden="true" />
@@ -83,7 +88,7 @@ export default function ContactPage() {
                     <span className="text-sm text-white/60">{site.company.location}</span>
                   </li>
                 </ul>
-                {(CONTACT_PLACEHOLDERS.email || CONTACT_PLACEHOLDERS.phone) && (
+                {(!displayEmail || CONTACT_PLACEHOLDERS.phone) && (
                   <p className="border-t border-white/10 px-5 py-4 text-sm leading-relaxed text-white/50">
                     The enquiry form is the fastest way to reach us — we review
                     every message and reply using the contact method you choose.

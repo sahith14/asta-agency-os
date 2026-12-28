@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight, ImageIcon } from 'lucide-react'
 import { db } from '@/lib/db'
-import { publicFileExists } from '@/lib/site-media'
+import { resolvePublicPortfolioMedia } from '@/lib/site-media'
 import { categoryLabel, PORTFOLIO_CATEGORIES } from '@/lib/site-content'
 import { toEmbed } from '@/lib/embeds'
 import { PortfolioCard, type PortfolioCardItem } from '@/components/site/portfolio/portfolio-card'
@@ -38,22 +38,26 @@ export default async function PortfolioPage({
   }).catch(() => null)
   const queryFailed = raw === null
   const items = raw ?? []
-  const cards: PortfolioCardItem[] = items.map(w => ({
-    id: w.id,
-    title: w.title,
-    categoryLabel: categoryLabel(w.category),
-    summary: w.summary,
-    division: w.division,
-    featured: w.featured,
-    // social platform links (YouTube / Instagram / Vimeo) play via their
-    // official embed player — stored as embed URLs on save, detected here
-    isVideo: !!w.mediaUrl && (/\.(mp4|webm|mov)(\?|$)/i.test(w.mediaUrl) || !!toEmbed(w.mediaUrl)),
-    mediaUrl: w.mediaUrl,
-    thumbOk: !!w.thumbnailUrl && publicFileExists(w.thumbnailUrl),
-    thumbnailUrl: w.thumbnailUrl,
-    projectUrl: w.projectUrl,
-    embeddable: w.embeddable,
-  }))
+  const cards: PortfolioCardItem[] = items.map(w => {
+    const resolvedThumb = resolvePublicPortfolioMedia(w.thumbnailUrl, 'image')
+    const resolvedMedia = resolvePublicPortfolioMedia(w.mediaUrl, 'media')
+    return {
+      id: w.id,
+      title: w.title,
+      categoryLabel: categoryLabel(w.category),
+      summary: w.summary,
+      division: w.division,
+      featured: w.featured,
+      // social platform links (YouTube / Instagram / Vimeo) play via their
+      // official embed player — stored as embed URLs on save, detected here
+      isVideo: !!resolvedMedia && (/\.(mp4|webm|mov)(\?|$)/i.test(resolvedMedia) || !!toEmbed(resolvedMedia)),
+      mediaUrl: resolvedMedia,
+      thumbOk: resolvedThumb !== null,
+      thumbnailUrl: resolvedThumb,
+      projectUrl: w.projectUrl,
+      embeddable: w.embeddable,
+    }
+  })
 
   return (
     <div className="site-mono relative bg-black text-white">

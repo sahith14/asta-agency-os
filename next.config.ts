@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  images: {
+    // Allow dynamic /api/uploads/* and configured R2 / HTTPS portfolio URLs directly
+    // without failing on unconfigured remotePatterns or double-proxying media.
+    unoptimized: true,
+  },
   /* config options here */
   typescript: {
     ignoreBuildErrors: false,

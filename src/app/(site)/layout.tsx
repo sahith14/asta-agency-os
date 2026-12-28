@@ -5,7 +5,11 @@ import { MonoHeader } from '@/components/site/mono-header'
 import { MobileGlassDock } from '@/components/site/mobile-glass-dock'
 import { MonoFooter } from '@/components/site/mono/footer'
 import { ProjectConfigurator } from '@/components/site/configurator/configurator'
+import { MarketDefaultHydrator } from '@/components/site/pricing/market-default-hydrator'
+import { loadPublicSettings } from '@/lib/public-settings'
 import { site } from '@/lib/site-content'
+
+export const dynamic = 'force-dynamic'
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * DHARMA GOTHIC × MANROPE — public-site typography (task MONO-3)
@@ -34,15 +38,19 @@ const manrope = Manrope({
   display: 'swap',
 })
 
-export const metadata: Metadata = {
-  title: {
-    default: `${site.company.name} — ${site.company.tagline}`,
-    template: `%s · ${site.company.name}`,
-  },
-  description: site.company.valueProposition,
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await loadPublicSettings()
+  return {
+    title: {
+      default: `${settings.agencyName} — ${site.company.tagline}`,
+      template: `%s · ${settings.agencyName}`,
+    },
+    description: site.company.valueProposition,
+  }
 }
 
-export default function PublicSiteLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicSiteLayout({ children }: { children: React.ReactNode }) {
+  const publicSettings = await loadPublicSettings()
   return (
     <div
       className={
@@ -66,7 +74,9 @@ export default function PublicSiteLayout({ children }: { children: React.ReactNo
         {children}
       </main>
       {/* MONO-2: monochrome footer on every public page */}
-      <MonoFooter />
+      <MonoFooter agencyName={publicSettings.agencyName} supportEmail={publicSettings.supportEmail} />
+      {/* Apply Founder default market (IN / GB) for new visitors without overriding manual choices */}
+      <MarketDefaultHydrator defaultMarket={publicSettings.defaultMarket} />
       {/* Mobile-only iPhone / Instagram Liquid Glass floating bottom dock */}
       <MobileGlassDock />
       {/* Genuine enquiry experience — available from every public page.

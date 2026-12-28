@@ -36,15 +36,20 @@ export const portfolioSchema = z.object({
  * would silently rewrite sortOrder → 0 and flip other defaulted fields back.
  * Explicit `.optional()` (no defaults) keeps a patch a true patch.
  */
+const nullableUrlish = z.string().trim().max(300).refine(
+  v => v === '' || v.startsWith('/') || /^https?:\/\//i.test(v),
+  'Must be a URL or a path starting with /'
+).nullable().optional()
+
 export const portfolioUpdateSchema = z.object({
   title: z.string().trim().min(2).max(120).optional(),
   category: z.enum(CATEGORIES).optional(),
   division: z.enum(['WEB', 'VIDEO']).optional(),
   summary: z.string().trim().min(10).max(300).optional(),
-  description: z.string().max(4000).optional(),
-  thumbnailUrl: urlish,
-  mediaUrl: urlish,
-  projectUrl: urlish,
+  description: z.string().max(4000).nullable().optional(),
+  thumbnailUrl: nullableUrlish,
+  mediaUrl: nullableUrlish,
+  projectUrl: nullableUrlish,
   embeddable: z.boolean().optional(),
   featured: z.boolean().optional(),
   published: z.boolean().optional(),

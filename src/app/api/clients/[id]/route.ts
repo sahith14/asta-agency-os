@@ -42,21 +42,21 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 
 const updateSchema = z.object({
   name: z.string().min(1).max(160).optional(),
-  businessCategory: z.string().max(80).optional(),
-  contactName: z.string().max(120).optional(),
-  contactEmail: z.string().email().max(200).optional(),
-  contactPhone: z.string().max(60).optional(),
-  address: z.string().max(400).optional(),
-  logoUrl: z.string().max(500).optional(),
-  brandColors: z.string().max(500).optional(), // JSON array of hex colours
-  brandGuidelines: z.string().max(2000).optional(),
-  socialLinks: z.string().max(2000).optional(), // JSON { instagram, youtube, ... }
-  website: z.string().max(300).optional(),
-  location: z.string().max(200).optional(),
-  communicationNotes: z.string().max(2000).optional(),
-  billingEmail: z.string().max(200).optional(),
-  billingAddress: z.string().max(400).optional(),
-  notes: z.string().max(4000).optional(),
+  businessCategory: z.string().max(80).nullable().optional(),
+  contactName: z.string().max(120).nullable().optional(),
+  contactEmail: z.string().email().max(200).or(z.literal('')).nullable().optional(),
+  contactPhone: z.string().max(60).nullable().optional(),
+  address: z.string().max(400).nullable().optional(),
+  logoUrl: z.string().max(500).nullable().optional(),
+  brandColors: z.string().max(500).nullable().optional(), // JSON array of hex colours
+  brandGuidelines: z.string().max(2000).nullable().optional(),
+  socialLinks: z.string().max(2000).nullable().optional(), // JSON { instagram, youtube, ... }
+  website: z.string().max(300).nullable().optional(),
+  location: z.string().max(200).nullable().optional(),
+  communicationNotes: z.string().max(2000).nullable().optional(),
+  billingEmail: z.string().max(200).nullable().optional(),
+  billingAddress: z.string().max(400).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
   isActive: z.boolean().optional(),
 })
 
@@ -69,7 +69,11 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   if (vErr) return vErr
   const client = await db.client.findUnique({ where: { id } })
   if (!client) return jsonError('Client not found', 404)
-  const updated = await db.client.update({ where: { id }, data })
+  const patch: Record<string, unknown> = { ...data }
+  for (const [k, v] of Object.entries(data)) {
+    if (v === '') patch[k] = null
+  }
+  const updated = await db.client.update({ where: { id }, data: patch })
   await audit({ userType: 'EMPLOYEE', userId: user.userId, name: user.name }, 'CLIENT_UPDATED', 'Client', id, `Updated client ${updated.name}`)
   return json({ client: updated })
 }

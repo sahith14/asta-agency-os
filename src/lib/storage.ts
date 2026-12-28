@@ -363,3 +363,77 @@ export function readLocalRange(filePath: string, start: number, end: number): Bu
     fs.closeSync(fd)
   }
 }
+
+/**
+ * Parse an asset URL owned by this application into its storage object key.
+ * Returns null for arbitrary external URLs or unknown paths so deletion can
+ * never touch assets we do not own.
+ */
+export function parseOwnedStorageKey(
+  bucket: StorageBucket,
+  url: string | null | undefined,
+): string | null {
+  const raw = url?.trim()
+  if (!raw || raw.includes('..') || /[\r\n\0]/.test(raw)) return null
+  const clean = raw.split('?')[0]
+
+  const apiPrefix = `/api/uploads/${bucket}/`
+  const legacyPrefix = `/uploads/${bucket}/`
+  let filename: string | null = null
+
+  if (clean.startsWith(apiPrefix)) {
+    filename = clean.slice(apiPrefix.length)
+  } else if (clean.startsWith(legacyPrefix)) {
+    filename = clean.slice(legacyPrefix.length)
+  } else {
+    const r2PublicBase = process.env.R2_PUBLIC_BASE_URL?.trim().replace(/\/+$/, '')
+    if (bucket === 'portfolio' && r2PublicBase && clean.startsWith(`${r2PublicBase}/portfolio/`)) {
+      filename = clean.slice(`${r2PublicBase}/portfolio/`.length)
+    }
+  }
+
+  if (!filename || filename.includes('/') || !/^[a-zA-Z0-9._-]+$/.test(filename)) return null
+  return `${bucket}/${filename}`
+}
+
+/**
+ * Safely delete an owned asset from local disk and/or R2.
+ * Missing files and unowned external URLs are silently ignored.
+ */
+export async function deleteOwnedStorageAsset(
+  bucket: StorageBucket,
+  url: string | null | undefined,
+): Promise<{ deletedLocal: boolean; deletedR2: boolean }> {
+  const key = parseOwnedStorageKey(bucket, url)
+  if (!key) return { deletedLocal: false, deletedR2: false }
+
+  let deletedLocal = false
+  let deletedR2 = false
+
+  const filePath = localFilePathForKey(key)
+  if (filePath && fs.existsSync(filePath)) {
+    try {
+      const baseDir = path.dirname(filePath)
+      const realBase = fs.realpathSync(baseDir)
+      const realFile = fs.realpathSync(filePath)
+      if (realFile.startsWith(realBase + path.sep)) {
+        fs.rmSync(realFile, { force: true })
+        deletedLocal = true
+      }
+    } catch {
+      // Best-effort cleanup; never fail DB delete
+    }
+  }
+
+  const r2 = getR2Config()
+  if (r2) {
+    try {
+      await r2DeleteObject(r2, key)
+      deletedR2 = true
+    } catch {
+      // Best-effort cleanup
+    }
+  }
+
+  return { deletedLocal, deletedR2 }
+}

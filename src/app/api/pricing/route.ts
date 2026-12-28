@@ -1,13 +1,19 @@
-import { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireRole, audit, json, jsonError } from '@/lib/auth'
+import { requireRole, audit, jsonError } from '@/lib/auth'
 import { parseBody } from '@/lib/rbac'
 import { PRICING_SETTING_KEY, pricingCatalogSchema } from '@/lib/public-pricing'
 import { loadPricingCatalog } from '@/lib/public-pricing-server'
 
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store, max-age=0' }
+
+function jsonNoStore(data: unknown, status = 200) {
+  return NextResponse.json(data, { status, headers: NO_STORE_HEADERS })
+}
+
 /**
  * GET /api/pricing
- * - Public: returns published categories & items (independent INR & GBP).
+ * - Public: returns published categories & items (independent INR & GBP), uncached.
  * - `?all=1`: requires OWNER or AGENCY_ADMIN and returns hidden/unavailable items too.
  */
 export async function GET(req: NextRequest) {
@@ -18,7 +24,7 @@ export async function GET(req: NextRequest) {
     if (error) return error
   }
   const catalog = await loadPricingCatalog(wantAll)
-  return json({ catalog })
+  return jsonNoStore({ catalog })
 }
 
 /**
@@ -59,5 +65,5 @@ export async function PUT(req: NextRequest) {
     `Updated public starting-from pricing (${data.categories.length} categories, ${totalItems} services)`,
   )
 
-  return json({ catalog: data })
+  return jsonNoStore({ catalog: data })
 }
